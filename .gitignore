@@ -1,0 +1,20 @@
+# Dependencias y compilados
+node_modules/
+dist/
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secretos y configuración local (el token de Mapbox va en .env.local)
+.env
+.env.*
+*.local
+.claude/settings.local.json
+
+# Cachés regenerables. Las que usa el plan por defecto (trazados OSRM y evaluación)
+# están versionadas a propósito con «git add -f» para que todo funcione sin conexión.
+backend/data/cache/
+
+# Capturas de revisión del diseño
+.impeccable/review/

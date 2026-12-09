@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T00:00:00.000Z",
+  "title": "Design System: Rutia",
+  "extensions": {
+    "colorMeta": {
+      "land": { "role": "neutral", "displayName": "Land", "canonical": "#f2f0eb" },
+      "land-soft": { "role": "neutral", "displayName": "Land Soft", "canonical": "#f7f6f2" },
+      "land-deep": { "role": "neutral", "displayName": "Land Deep", "canonical": "#e8e4db" },
+      "surface": { "role": "neutral", "displayName": "Surface", "canonical": "#ffffff" },
+      "line": { "role": "neutral", "displayName": "Line", "canonical": "#ebe7df" },
+      "line-strong": { "role": "neutral", "displayName": "Line Strong", "canonical": "#d6d0c4" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#1f2430" },
+      "ink-2": { "role": "neutral", "displayName": "Ink 2", "canonical": "#5a6170" },
+      "route": { "role": "primary", "displayName": "Route Violet", "canonical": "#4a2a86" },
+      "route-hover": { "role": "primary", "displayName": "Route Violet Hover", "canonical": "#5d39a3" },
+      "route-soft": { "role": "primary", "displayName": "Route Soft", "canonical": "#c3b4e2" },
+      "route-wash": { "role": "primary", "displayName": "Route Wash", "canonical": "#f1edf9" },
+      "water-ink": { "role": "secondary", "displayName": "Sea Ink", "canonical": "#1c5a90" },
+      "water-wash": { "role": "secondary", "displayName": "Sea Wash", "canonical": "#e9f4fc" },
+      "park": { "role": "tertiary", "displayName": "Park Green", "canonical": "#d4e8c7" },
+      "park-wash": { "role": "tertiary", "displayName": "Park Wash", "canonical": "#ecf5e6" },
+      "park-ink": { "role": "tertiary", "displayName": "Park Ink", "canonical": "#2a673b" },
+      "amber-wash": { "role": "tertiary", "displayName": "Rest Amber Wash", "canonical": "#fcf1de" },
+      "amber-ink": { "role": "tertiary", "displayName": "Rest Amber Ink", "canonical": "#8f5200" },
+      "alert": { "role": "alarm", "displayName": "Alarm Red", "canonical": "#c4203a" },
+      "alert-wash": { "role": "alarm", "displayName": "Alarm Wash", "canonical": "#fcecef" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page titles, one per page." },
+      "headline": { "displayName": "Headline", "purpose": "Panel headings and map inspector title." },
+      "body": { "displayName": "Body", "purpose": "Prose and table cells, 15px base." },
+      "label": { "displayName": "Label", "purpose": "Field labels, captions, metadata, axis days." }
+    },
+    "shadows": [
+      { "name": "shadow-1", "value": "0 1px 2px rgb(31 36 48 / .05), 0 6px 16px -8px rgb(31 36 48 / .14)", "purpose": "Resting panels: sheets, recorder, ledger columns." },
+      { "name": "shadow-2", "value": "0 2px 6px rgb(31 36 48 / .06), 0 16px 34px -14px rgb(31 36 48 / .26)", "purpose": "Floating chassis and map glass." },
+      { "name": "shadow-3", "value": "0 8px 18px rgb(31 36 48 / .08), 0 30px 64px -22px rgb(31 36 48 / .38)", "purpose": "Dialogs and route picker popover." },
+      { "name": "route-lift", "value": "0 6px 14px -4px rgb(74 42 134 / .55)", "purpose": "Hovered or focused route trace." },
+      { "name": "primary-button", "value": "0 2px 6px -1px rgb(74 42 134 / .45)", "purpose": "Violet CTA resting shadow." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(.16, 1, .3, 1)", "purpose": "Default easing for all state transitions." },
+      { "name": "quick", "value": "180ms cubic-bezier(.16, 1, .3, 1)", "purpose": "Hover, focus and trace transitions." }
+    ],
+    "backdrop": [
+      { "name": "glass", "value": "blur(12px) saturate(1.2)", "purpose": "Chassis and map overlays; functional legibility over map detail." }
+    ],
+    "breakpoints": [
+      { "name": "wide-tabs", "value": "1190px" },
+      { "name": "chassis-stack", "value": "940px" },
+      { "name": "map-overlay", "value": "899px" },
+      { "name": "phone", "value": "740px" },
+      { "name": "small", "value": "600px" },
+      { "name": "tiny", "value": "365px" }
+    ],
+    "hardcoded": [
+      { "value": "#e4edf2", "purpose": "Map canvas background (not a token)." },
+      { "value": "#cfe6f6", "purpose": "Leaflet ground and locator panel background." },
+      { "value": "#a9cf94", "purpose": "Completed trace border." },
+      { "value": "#f0d7a8", "purpose": "Rest span inset ring." },
+      { "value": "#cfc8b9", "purpose": "Locator land stroke." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Forward action per view; violet pill.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Abrir rutas</a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 8px 20px; border: 1px solid transparent; border-radius: 999px; background: #4a2a86; color: #ffffff; font: 650 .95rem/1.1 'Figtree Variable', Figtree, system-ui, sans-serif; text-decoration: none; box-shadow: 0 2px 6px -1px rgb(74 42 134 / .45); transition: background-color 180ms cubic-bezier(.16,1,.3,1), box-shadow 180ms cubic-bezier(.16,1,.3,1); } .ds-btn-primary:hover { background: #5d39a3; box-shadow: 0 6px 16px -4px rgb(74 42 134 / .5); } .ds-btn-primary:focus-visible { outline: 2px solid #1c5a90; outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary action beside a primary one.",
+      "html": "<button class=\"ds-btn-quiet\" type=\"button\">Restablecer</button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 8px 20px; border: 1px solid #d6d0c4; border-radius: 999px; background: #ffffff; color: #1f2430; font: 650 .95rem/1.1 'Figtree Variable', Figtree, system-ui, sans-serif; cursor: pointer; transition: background-color 180ms cubic-bezier(.16,1,.3,1), border-color 180ms cubic-bezier(.16,1,.3,1); } .ds-btn-quiet:hover { border-color: #5a6170; background: #f7f6f2; } .ds-btn-quiet:focus-visible { outline: 2px solid #1c5a90; outline-offset: 2px; }"
+    },
+    {
+      "name": "Chassis Tab",
+      "kind": "nav",
+      "refersTo": "chassis-tab-current",
+      "description": "Pill tab in the floating top bar; current tab is a white pill in violet.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab\" href=\"#resumen\">Plan</a><a class=\"ds-tab\" href=\"#rutas\" aria-current=\"page\">Rutas</a></nav>",
+      "css": ".ds-tabs { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: #f2f0eb; } .ds-tab { display: inline-flex; align-items: center; min-block-size: 38px; padding: 0 15px; border-radius: 999px; color: #5a6170; font: 600 .92rem/1 'Figtree Variable', Figtree, system-ui, sans-serif; text-decoration: none; transition: background-color 180ms cubic-bezier(.16,1,.3,1), color 180ms cubic-bezier(.16,1,.3,1); } .ds-tab:hover { color: #1f2430; background: rgb(255 255 255 / .7); } .ds-tab[aria-current='page'] { background: #ffffff; color: #4a2a86; box-shadow: 0 1px 3px rgb(31 36 48 / .12); } .ds-tab:focus-visible { outline: 2px solid #1c5a90; outline-offset: -2px; border-radius: 999px; }"
+    },
+    {
+      "name": "Route Trace",
+      "kind": "custom",
+      "refersTo": "trace-route",
+      "description": "Capsule on the recorder timeline; violet when in progress, lifts on hover.",
+      "html": "<a class=\"ds-trace\" href=\"#rutas/R-01\"><span class=\"ds-trace-label\"><b>R-01</b> Sevilla</span></a>",
+      "css": ".ds-trace { display: flex; align-items: center; min-inline-size: 10px; block-size: 28px; padding-inline: 9px; overflow: hidden; border: 1.5px solid #4a2a86; border-radius: 999px; background: #4a2a86; color: #ffffff; font: 600 .76rem/1 'Figtree Variable', Figtree, system-ui, sans-serif; white-space: nowrap; text-decoration: none; transition: box-shadow 180ms cubic-bezier(.16,1,.3,1), translate 180ms cubic-bezier(.16,1,.3,1); } .ds-trace b { font-weight: 800; } .ds-trace:is(:hover, :focus-visible) { translate: 0 -1px; box-shadow: 0 6px 14px -4px rgb(74 42 134 / .55); } .ds-trace[data-estado='Programada'] { background: #ffffff; color: #4a2a86; }"
+    },
+    {
+      "name": "Freshness Meter",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Freshness value against the 2/3 threshold; red tick marks the line.",
+      "html": "<span class=\"ds-fresh\"><span class=\"ds-fresh-track\"><span class=\"ds-fresh-fill\" style=\"inline-size:81%\"></span><span class=\"ds-fresh-line\"></span></span><span>81 %</span></span>",
+      "css": ".ds-fresh { display: inline-grid; grid-template-columns: 120px 4.6ch; align-items: center; gap: 9px; font: 700 .84rem/1 'Figtree Variable', Figtree, system-ui, sans-serif; } .ds-fresh-track { position: relative; block-size: 8px; border-radius: 999px; background: #e8e4db; } .ds-fresh-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: #4a2a86; } .ds-fresh-line { position: absolute; inset-block: -3px; inset-inline-start: 66.67%; inline-size: 3px; margin-inline-start: -1.5px; border-radius: 999px; background: #c4203a; box-shadow: 0 0 0 1.5px #ffffff; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Map Layer",
+    "overview": "Rutia is a map with panels on it. Every view sits on the same land-coloured terrain and every surface is a white panel that floats above it. Map pages are full-bleed; content pages put a faint contour drawing behind the title. The violet route is the one thread that ties plan, map and data together. Depth is soft and diffuse; overlays use a light functional blur.",
+    "keyCharacteristics": [
+      "Floating white panels (18 px radius) over a land-coloured ground",
+      "Violet route ink as the only strong solid colour; other states are washes",
+      "Pill controls and capsule traces",
+      "Map pages full-bleed; overlays offset from the chassis via --map-top",
+      "Figtree throughout with tabular figures"
+    ],
+    "rules": [
+      { "name": "The Single Strong Colour Rule", "body": "Violet is the only saturated solid on chrome and on the map route. Sea, park and amber appear as washes with dark inks, never as solid CTAs.", "section": "colors" },
+      { "name": "The Red Is Time Rule", "body": "Red marks where the plan is now and where the freshness line sits. Do not introduce red for decoration or emphasis.", "section": "colors" },
+      { "name": "The Figure Is Bold Rule", "body": "Numbers that carry a decision are set at 650 to 800 weight; the words around them stay at 400 to 600.", "section": "typography" },
+      { "name": "The Soft Lift Rule", "body": "Shadows are diffuse, have negative spread, and never offset hard.", "section": "elevation" },
+      { "name": "The Glass Is Functional Rule", "body": "Overlay panels over the map use a light blur and 93 % white. Do not swap them for opaque boxes on map pages.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do start every map-page overlay at top: var(--map-top).",
+      "Do use Route Violet for the active route, primary action and delivery markers.",
+      "Do keep amber for rests, breaks, pauses and manufacturing.",
+      "Do use the 2/3 freshness threshold as the only freshness line."
+    ],
+    "donts": [
+      "Don't use hard offset shadows, neobrutalist borders or flat solid blocks on panels.",
+      "Don't use Alarm Red for decoration or emphasis outside the now-line and the freshness threshold.",
+      "Don't replace map-page glass with opaque boxes.",
+      "Don't introduce a second typeface or a system display face."
+    ]
+  }
+}

@@ -1,0 +1,150 @@
+/*
+ * Evaluación del modelo. Los gráficos siguen el mapa: violeta para Rutia, tinta gris para el resto,
+ * rojo solo en la línea de frescura mínima. La prueba de estrés necesita tres series a la vez y usa
+ * una paleta validada para daltonismo (violeta, aguamarina, naranja) con etiquetas directas y tabla.
+ */
+.evaluation {
+  --series-rutia: #5d39a3;
+  --series-vecino: #00a3a3;
+  --series-directo: #f47230;
+  --mark-neutral: color-mix(in srgb, var(--ink-2) 66%, var(--surface));
+  --mark-soft: color-mix(in srgb, var(--ink-2) 40%, var(--surface));
+}
+
+.eval-pending .loading { padding-block: 12px 18px; }
+
+/* ---------- Veredicto y diseño ---------- */
+.findings li { padding-block: 11px; }
+.findings .compliance-rule small { font-size: .84rem; }
+.findings .compliance-value strong { font-size: 1.12rem; font-weight: 800; }
+.compliance li[data-cumple='info'] .compliance-mark { background: var(--land-deep); color: var(--ink-2); }
+
+.method-list { display: grid; gap: 2px; list-style: none; }
+.method-list li { padding: 9px 12px; border-radius: var(--radius-md); }
+.method-list li[data-clave='rutia'] { background: var(--route-wash); }
+.method-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.method-name strong { font-weight: 700; }
+.method-name span { color: var(--ink-2); font-size: .78rem; font-weight: 650; }
+.method-text { max-inline-size: 72ch; margin-block-start: 2px; color: var(--ink-2); font-size: .9rem; text-wrap: pretty; }
+
+/* ---------- Gráficos ---------- */
+.chart-figure { margin: 0; }
+.chart { position: relative; }
+.chart svg { display: block; overflow: visible; font-family: var(--font-sans); touch-action: pan-y; user-select: none; }
+.chart text { fill: var(--ink-2); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart .row-label { fill: var(--ink); font-size: 13.5px; font-weight: 700; }
+.chart .row-label--accent { font-weight: 850; }
+.chart .row-note, .chart .bar-note { font-size: 12px; font-weight: 600; }
+.chart .value { fill: var(--ink); font-weight: 750; }
+.chart .axis-title { font-size: 12px; }
+.chart .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.chart .grid line { stroke: var(--line); stroke-width: 1; }
+.chart .baseline { stroke: var(--line-strong); stroke-width: 1; }
+.chart g, .chart path, .chart circle { transition: opacity var(--quick); }
+.chart .row--dim { opacity: .35; }
+
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-block: -4px 10px; list-style: none; color: var(--ink-2); font-size: .84rem; font-weight: 600; }
+.chart-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.chart-legend strong { color: var(--ink); font-weight: 750; }
+.key { flex: none; display: inline-block; }
+.key--dot { inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--mark-neutral); }
+.key--band { inline-size: 26px; block-size: 12px; border-radius: var(--radius-pill); background: var(--land-deep); }
+.key--tick { inline-size: 3px; block-size: 16px; border-radius: 2px; background: var(--ink); }
+.key--low { inline-size: 22px; block-size: 11px; border-radius: 0 3px 3px 0; background: var(--route-soft); }
+.key--high { inline-size: 22px; block-size: 11px; border-radius: 0 3px 3px 0; background: var(--route); }
+.key--line { inline-size: 22px; block-size: 3px; border-radius: 2px; }
+.key--rutia, .swatch--rutia { background: var(--series-rutia); }
+.key--vecino, .swatch--vecino { background: var(--series-vecino); }
+.key--directo, .swatch--directo { background: var(--series-directo); }
+
+/* Sobrecoste por escenario */
+.ci-band { fill: var(--land-deep); }
+.ci-band--accent { fill: color-mix(in srgb, var(--route) 16%, var(--surface)); }
+.dot { fill: var(--mark-neutral); stroke: var(--surface); stroke-width: 1.5; }
+.dot--accent { fill: var(--route); }
+.dot--dim { opacity: .16; }
+.dot--focus { stroke-width: 2.5; }
+.mean-tick line { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.mean-tick line.mean-tick-halo { stroke: var(--surface); stroke-width: 7; }
+.mean-tick--accent line:not(.mean-tick-halo) { stroke: var(--route); }
+.scenario-thread { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-linejoin: round; opacity: .55; }
+.off-scale path { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Friedman y Nemenyi */
+.cd-scale line { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.rank-axis, .rank-tick line { stroke: var(--ink-2); stroke-width: 1.5; }
+.leader { stroke: var(--line-strong); stroke-width: 1.5; }
+.clique { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.rank-dot { fill: var(--mark-neutral); stroke: var(--surface); stroke-width: 2; }
+.rank-dot--accent { fill: var(--route); }
+.chart tspan.row-note { fill: var(--ink-2); font-weight: 600; }
+
+/* Ahorro de Rutia */
+.ci-capsule { fill: var(--route-soft); }
+.ci-dot { fill: var(--route); stroke: var(--surface); stroke-width: 2; }
+
+/* Barras: plan real y sensibilidad */
+.bar { fill: var(--mark-soft); }
+.bar--accent { fill: var(--route); }
+.bar--low { fill: var(--route-soft); }
+.bar--high { fill: var(--route); }
+.bar-zero { stroke-width: 3; stroke-linecap: round; }
+.bar-zero--low { stroke: var(--route-soft); }
+.bar-zero--high { stroke: var(--route); }
+
+/* Frescura */
+.column { fill: color-mix(in srgb, var(--route) 72%, var(--surface)); }
+.column--focus { fill: var(--route); }
+.threshold line { stroke: var(--alert); stroke-width: 2; }
+.threshold text { fill: var(--ink); font-weight: 700; }
+
+/* Prueba de estrés */
+.serie { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.serie--rutia { stroke: var(--series-rutia); }
+.serie--vecino { stroke: var(--series-vecino); }
+.serie--directo { stroke: var(--series-directo); }
+.end-dot { stroke: var(--surface); stroke-width: 2; }
+.end-dot.serie--rutia { fill: var(--series-rutia); }
+.end-dot.serie--vecino { fill: var(--series-vecino); }
+.end-dot.serie--directo { fill: var(--series-directo); }
+.crosshair line { stroke: var(--ink-2); stroke-width: 1; }
+
+/* Ficha flotante */
+.chart-tip {
+  position: absolute; z-index: 5; display: grid; gap: 2px;
+  inline-size: max-content; max-inline-size: min(280px, 78vw); padding: 9px 12px;
+  border: 1px solid rgb(31 36 48 / .06); border-radius: var(--radius-md);
+  background: rgb(255 255 255 / .96); box-shadow: var(--shadow-2);
+  color: var(--ink-2); font-size: .84rem; font-weight: 600; line-height: 1.35;
+  pointer-events: none;
+}
+.chart-tip strong { color: var(--ink); font-size: .9rem; font-weight: 750; }
+.tip-row { display: flex; align-items: center; gap: 7px; }
+.tip-row b { margin-inline-start: auto; padding-inline-start: 12px; color: var(--ink); font-weight: 750; }
+.swatch { flex: none; inline-size: 10px; block-size: 3px; border-radius: 2px; }
+
+/* Datos en tabla */
+.chart-data { margin-block-start: 6px; }
+.chart-data > summary {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px;
+  color: var(--water-ink); font-weight: 650; list-style: none; cursor: pointer;
+}
+.chart-data > summary::-webkit-details-marker { display: none; }
+.chart-data > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.chart-data-icon { transition: rotate var(--quick); }
+.chart-data[open] .chart-data-icon { rotate: 90deg; }
+.chart-data[open] > summary { margin-block-end: 6px; }
+
+.evaluation tbody th { white-space: nowrap; }
+
+/* Glosario y límites */
+.glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 28px; }
+.glossary dt { font-weight: 700; }
+.glossary dd { margin-block-start: 2px; color: var(--ink-2); font-size: .9rem; text-wrap: pretty; }
+.limits { max-inline-size: 80ch; margin-block-end: 22px; }
+.limits li { color: var(--ink); font-size: .95rem; text-wrap: pretty; }
+.reproducible { padding-block-start: 18px; border-block-start: 1px solid var(--line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .chart g, .chart path, .chart circle { transition: none; }
+}

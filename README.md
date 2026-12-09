@@ -1,0 +1,118 @@
+# Rutia · Plan de reparto en frío
+
+> **¿Llegas nuevo al proyecto?** Lee [CONTEXTO.md](CONTEXTO.md): explica todo lo que se ha hecho (datos, modelo, evaluación, web, decisiones y cronología) en un solo documento.
+
+Rutia es la herramienta de planificación de IA Delivery SL para repartir productos refrigerados desde la base de Mataró. Lee la base de datos del proyecto (`bbdd/`), calcula el plan de rutas con un modelo de optimización y lo muestra en una web pensada para el planificador de tráfico.
+
+- **Backend**: FastAPI + DuckDB sobre las capas `silver` y `gold` de la BBDD (`backend/`).
+- **Modelo**: planificador heurístico de rutas con capacidad, frescura y tiempos de conducción (`backend/app/planner.py`).
+- **Web**: React + TypeScript + Vite (`src/`), con mapas Mapbox GL o Leaflet, en español, inglés y catalán.
+
+## Arranque local
+
+Hacen falta Node.js 20.19+ (o 22.12+) y [uv](https://docs.astral.sh/uv/) con Python 3.12+.
+
+1. API, desde la carpeta `backend`:
+
+   ```powershell
+   uv sync
+   uv run uvicorn app.api:app --host 127.0.0.1 --port 8000
+   ```
+
+   La primera petición calcula el plan y tarda unos segundos; después queda en memoria.
+
+2. Web, desde la raíz del proyecto, en otra terminal:
+
+   ```powershell
+   npm.cmd ci
+   npm.cmd run dev
+   ```
+
+   Abre <http://127.0.0.1:5173/>. Vite redirige `/api` al puerto 8000 (ver [vite.config.ts](vite.config.ts)). Si la API no está arrancada, cada pantalla lo indica y ofrece reintentar. La documentación interactiva de la API está en <http://127.0.0.1:8000/docs>; `/api/conductores` devuelve el cuadrante y la verificación de normas.
+
+Comprobaciones:
+
+```powershell
+npm.cmd run build
+```
+
+```powershell
+uv run --directory backend pytest
+```
+
+## Idiomas
+
+La web está en español (por defecto), inglés y catalán; el selector está en la barra superior y la elección se guarda en el navegador. Cada pantalla declara sus textos con `textos({ es, en, ca })` (`src/i18n.tsx`), y TypeScript exige los tres idiomas. La web manda `Accept-Language` y la API traduce sus explicaciones, avisos y errores (`backend/app/i18n.py`) sin tocar las cachés; los estados y los datos de la BBDD viajan en español.
+
+## Pantallas
+
+- **Plan**. Registro de salidas: cada camión es un canal y cada ruta un trazo a escala desde la salida hasta el regreso, con marcas en cada entrega y la línea roja de «ahora». Al pasar el puntero o el foco por un trazo se resalta y se lee la ruta. Debajo, las entregas de hoy, las próximas salidas, los pedidos más cerca del umbral de frescura y lo que ahorra el modelo.
+- **Planificador IA**. Cómo decide el modelo, el coste en cada fase, las normas de conducción que cumple el plan (con el peor caso medido) y el cuadrante de conductores con sus descansos semanales en casa. Permite probar un escenario (camiones, conductores, palets, frescura mínima, gasóleo, consumos en vacío y a plena carga, equipo de frío, coste del conductor) y compararlo con el plan actual.
+- **Evaluación**. Compara el modelo con otros cinco métodos en 30 escenarios con los tests de Friedman, Nemenyi y Wilcoxon-Holm, intervalos bootstrap, sensibilidad de cada supuesto y una prueba de estrés.
+- **Rutas**. Mapa a pantalla completa, sin márgenes, con la barra de la app flotando encima. Muestra el trazado por carretera, las paradas (entregas, pausas, repostajes y descansos nocturnos), los kilómetros de vuelta en vacío y los datos de cada parada.
+- **Navegación**. Desde una ruta o un pedido, simula el trayecto del camión hasta la entrega con indicaciones giro a giro. El camión para en cada pausa, repostaje y fin de jornada del plan, en su punto de la carretera, y el reloj «Al volante» llega a cada parada con el tiempo exacto del plan (4 h 30 en la primera pausa). Los descansos largos se ven en unos segundos con su cuenta atrás.
+- **Pedidos** y **Productos**. Búsqueda, filtros, orden y paginación sobre los 133 pedidos y los 10.000 productos, con su ficha de detalle (líneas, lotes de fabricación, entregas y frescura). Cada pedido dice cuándo empieza a fabricarse, cuántos días de vida útil le quedan al llegar y si se entrega a la ida o a la vuelta.
+- **Calidad de datos**. Coordenadas corregidas, acceso por carretera y la limpieza aplicada a la BBDD.
+
+La hora de referencia del plan es el mediodía del día de la primera salida (11 de diciembre de 2026 con los pedidos actuales): marca qué rutas están en curso, completadas o programadas.
+
+## Modelo de planificación
+
+El modelo no se entrena con datos: es una búsqueda heurística sobre los pedidos reales de la BBDD.
+
+1. **Fabricación sincronizada**. Cada línea termina de fabricarse justo antes de la salida, así que la vida útil empieza a contar al cargar el camión. La frescura en destino es la vida útil que le queda al producto más perecedero del pedido; el mínimo por defecto es 2/3 (regla del tercio).
+2. **Ahorros de Clarke-Wright**. Parte de un viaje por pedido y fusiona viajes mientras ahorran tiempo y la ruta sigue siendo factible: 33 palets enteros por camión, frescura mínima y las normas de conducción.
+3. **Búsqueda local (VND)**. Reordena paradas y mueve o intercambia pedidos entre rutas mientras baje el coste total.
+4. **Simulación de cada ruta**. Recorre la ida, las entregas y la vuelta a Mataró con pausas, descargas, repostajes y noches. Las entregas que quedan después del punto más lejano se hacen a la vuelta.
+5. **Cuadrante de conductores**. Cada ruta sale en cuanto su pedido está fabricado, en el camión que antes queda libre y con el conductor descansado que menos ha conducido en las dos últimas semanas.
+
+### Normas del conductor
+
+Cada ruta y el cuadrante entero se comprueban contra el Reglamento CE 561/2006, el Reglamento 2020/1054 y la Directiva 2002/15/CE. El Planificador muestra el valor medido de cada regla en el peor caso.
+
+| Regla | Límite |
+| --- | --- |
+| Conducción seguida | 4 h 30 min; después, pausa de 45 min |
+| Trabajo sin pausa | 6 h, contando conducción, descargas y repostajes |
+| Conducción diaria | 9 h; 10 h dos veces por semana, solo para dormir en casa |
+| Jornada | 13 h desde que arranca hasta que descansa |
+| Descanso diario | 11 h, sin conducir antes de la hora de salida (06:00) |
+| Conducción semanal y en dos semanas | 56 h y 90 h |
+| Trabajo semanal | 60 h |
+| Descanso semanal | 45 h en casa como mucho tras seis días; nunca en la cabina |
+| Gasóleo | Repostaje en una pausa si no llega a la base; nunca por debajo del 15 % del depósito |
+
+La plantilla por defecto es de 14 conductores para 10 camiones, así los camiones siguen saliendo mientras unos conductores descansan. Si con los valores de un escenario no cabe una ruta dentro de las normas, la API responde 422.
+
+Todo el género sale de Mataró, así que el último tramo de cada ruta vuelve en vacío. El plan lo mide (kilómetros de vuelta en vacío) para que se vea el margen de un futuro retorno con carga.
+
+Las distancias y los tiempos salen de una matriz de carreteras de [OSRM](https://routing.openstreetmap.de/about.html) sobre OpenStreetMap, guardada en `backend/data/cache/osrm`. OSRM da tiempos de turismo, así que el plan los pasa a camión: un camión de más de 3,5 t va limitado a 90 km/h en autovía y 80 km/h en carretera, y en ningún tramo la media pasa de 80 km/h. Sin conexión, el modelo usa la distancia en línea recta con un factor de rodeo de 1,3. El gasóleo de tracción depende de la carga (24 L/100 km en vacío y 34 L/100 km con 33 palets, según los palets que quedan a bordo) y el equipo de frío gasta 2,5 L/h hasta la última descarga. La BBDD no incluye flota ni costes: los supuestos (10 camiones de 33 palets, consumos, precio del gasóleo, coste del conductor, dietas) están documentados en [config.py](backend/app/config.py) y se pueden cambiar en el Planificador.
+
+## Coordenadas corregidas
+
+Se comprobó cada destino contra los municipios oficiales (GISCO LAU 2024 y padrón del INE). 16 de los 1.500 destinos caían fuera de su provincia, todos cerca de una frontera provincial: Castellón y Teruel, Ourense y Lugo, Álava y el Condado de Treviño, Tarragona y Lleida, Pontevedra y Ourense. Cada uno se recoloca en el municipio poblado más cercano de su provincia, y el plan usa ya las coordenadas corregidas. El detalle está en la pantalla Calidad de datos y en `bbdd/gold/destinos.parquet`.
+
+Para regenerar los datos derivados (municipios, destinos corregidos y trazados):
+
+```powershell
+uv run --directory backend python scripts/build_data.py
+```
+
+Las rutas a los ficheros de GISCO y del INE se configuran con `RUTIA_LAU_ZIP` y `RUTIA_PADRON_CSV`.
+
+## Mapa
+
+Si Mapbox no se puede iniciar, se carga un mapa 2D con Leaflet y [cartografía de OpenStreetMap](https://www.openstreetmap.org/copyright). Si las teselas no cargan, se mantiene el recorrido sobre una base vectorial local de [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/).
+
+Para usar [Mapbox GL JS](https://docs.mapbox.com/mapbox-gl-js/), define `VITE_MAPBOX_ACCESS_TOKEN` con un token **público** (`pk.…`) en `.env.local` y reinicia Vite. La variable se expone al navegador, así que nunca uses un token secreto.
+
+## Fuentes y atribuciones
+
+- Límites municipales: GISCO LAU 2024 © EuroGeographics para los límites administrativos.
+- Población municipal: padrón del INE.
+- Carreteras y trazados: OSRM (FOSSGIS) con datos © colaboradores de OpenStreetMap.
+- Base cartográfica de respaldo: Natural Earth.
+
+## Prototipo anterior
+
+La versión visual anterior («IA Delivery · Centro logístico», con datos de ejemplo) está guardada en [legacy/prototipo-ia-delivery](legacy/prototipo-ia-delivery) por si se quiere consultar.

@@ -1,0 +1,17 @@
+id_destino,direccion,ciudad,provincia,estado_coordenadas,motivo,lat_original,lon_original,latitud,longitud,municipio,correccion_km,con_pedido
+107,Calle 107,Ciudad 107,Castellón,fuera_de_provincia,"Cae en Puertomingalvo (Teruel), no en Castellón",40.2869495,-0.3930198,40.23469,-0.185845,Atzeneta del Maestrat,18.52,False
+220,Calle 220,Ciudad 220,Ourense,fuera_de_provincia,"Cae en Pantón (Lugo), no en Ourense",42.4408771,-7.6642091,42.3961,-7.707661,Nogueira de Ramuín,6.12,False
+248,Calle 248,Ciudad 248,Castellón,fuera_de_provincia,"Cae en Mosqueruela (Teruel), no en Castellón",40.3593124,-0.3588272,40.431341,-0.263793,Vilafranca / Villafranca del Cid,11.35,True
+389,Calle 389,Ciudad 389,Castellón,fuera_de_provincia,"Cae en Mosqueruela (Teruel), no en Castellón",40.3812987,-0.2936464,40.431341,-0.263793,Vilafranca / Villafranca del Cid,6.11,False
+424,Calle 424,Ciudad 424,Álava,fuera_de_provincia,"Cae en Condado de Treviño (Burgos), no en Álava",42.7754318,-2.7054342,42.850411,-2.688075,Vitoria-Gasteiz,8.46,True
+483,Calle 483,Ciudad 483,Castellón,fuera_de_provincia,"Cae en Mosqueruela (Teruel), no en Castellón",40.3889582,-0.3285358,40.431341,-0.263793,Vilafranca / Villafranca del Cid,7.23,False
+698,Calle 698,Ciudad 698,Tarragona,fuera_de_provincia,"Cae en Pobla de Cérvoles, La (Lleida), no en Tarragona",41.3603286,0.8739449,41.260974,0.566565,Flix,27.95,False
+745,Calle 745,Ciudad 745,Tarragona,fuera_de_provincia,"Cae en Juncosa (Lleida), no en Tarragona",41.3334443,0.8198147,41.260974,0.566565,Flix,22.64,False
+786,Calle 786,Ciudad 786,Pontevedra,fuera_de_provincia,"Cae en Irixo, O (Ourense), no en Pontevedra",42.522456,-8.214874,42.661909,-8.131021,Lalín,16.96,False
+800,Calle 800,Ciudad 800,Álava,fuera_de_provincia,"Cae en Condado de Treviño (Burgos), no en Álava",42.7629826,-2.6116337,42.850411,-2.688075,Vitoria-Gasteiz,11.55,True
+847,Calle 847,Ciudad 847,Álava,fuera_de_provincia,"Cae en Condado de Treviño (Burgos), no en Álava",42.7469508,-2.6928321,42.850411,-2.688075,Vitoria-Gasteiz,11.51,False
+925,Calle 925,Ciudad 925,Ourense,fuera_de_provincia,"Cae en Pantón (Lugo), no en Ourense",42.4410922,-7.6585421,42.3961,-7.707661,Nogueira de Ramuín,6.43,False
+1019,Calle 1019,Ciudad 1019,Ourense,fuera_de_provincia,"Cae en Sober (Lugo), no en Ourense",42.3982655,-7.5578536,42.3961,-7.707661,Nogueira de Ramuín,12.3,True
+1348,Calle 1348,Ciudad 1348,Ourense,fuera_de_provincia,"Cae en Sober (Lugo), no en Ourense",42.4194552,-7.6103598,42.3961,-7.707661,Nogueira de Ramuín,8.4,False
+1376,Calle 1376,Ciudad 1376,Castellón,fuera_de_provincia,"Cae en Mosqueruela (Teruel), no en Castellón",40.3358205,-0.3709829,40.431341,-0.263793,Vilafranca / Villafranca del Cid,13.97,False
+1442,Calle 1442,Ciudad 1442,Ourense,fuera_de_provincia,"Cae en Sober (Lugo), no en Ourense",42.3859331,-7.5310332,42.374414,-7.404123,Castro Caldelas,10.5,False

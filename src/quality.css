@@ -1,0 +1,204 @@
+/*
+ * Calidad de datos · estilos propios de la pantalla.
+ * Usa solo los tokens de styles.css (suelo, panel blanco, violeta de la ruta, azul del mar y ámbar del reposo).
+ * Prefijo quality-: no reemplaza clases compartidas.
+ */
+
+/* ---------- Veredicto ---------- */
+.quality-verdict { padding-block-end: 26px; }
+.quality-verdict-title {
+  margin-block-start: 14px;
+  font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+}
+.quality-verdict-text {
+  max-inline-size: 70ch;
+  margin-block: 10px 0;
+  color: var(--ink-2);
+  font-size: 1rem;
+  text-wrap: pretty;
+}
+
+/* ---------- Datos clave ---------- */
+.quality-facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px 28px; margin-block-start: 22px; padding-block-start: 18px;
+  border-block-start: 1px solid var(--line);
+}
+.quality-facts--stack { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-block-start: 0; padding-block-start: 0; border: 0; }
+.quality-facts dt { color: var(--ink-2); font-size: .78rem; font-weight: 600; line-height: 1.25; }
+.quality-facts dd { margin-block-start: 3px; font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em; }
+
+/* ---------- Controles ---------- */
+.quality-toggle {
+  display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: var(--radius-pill); background: var(--land);
+}
+.quality-toggle button {
+  display: inline-flex; align-items: center; gap: 8px; min-block-size: 38px; padding: 0 14px;
+  border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-2);
+  font-size: .9rem; font-weight: 600; white-space: nowrap;
+  transition: background-color var(--quick), color var(--quick), box-shadow var(--quick);
+}
+.quality-toggle button > span {
+  min-inline-size: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--land-deep);
+  color: var(--ink-2); font-size: .76rem; font-weight: 700; line-height: 20px; text-align: center;
+}
+.quality-toggle button:hover { color: var(--ink); background: rgb(255 255 255 / .7); }
+.quality-toggle button[aria-pressed='true'] { background: var(--surface); color: var(--route); box-shadow: 0 1px 3px rgb(31 36 48 / .12); }
+.quality-toggle button[aria-pressed='true'] > span { background: var(--route-wash); color: var(--route); }
+.quality-toggle button:focus-visible { outline-offset: -2px; }
+
+.quality-controls {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+  margin-block-end: 18px;
+}
+
+/* ---------- Tablas ---------- */
+.quality-table thead th { position: sticky; inset-block-start: 0; }
+.quality-table td, .quality-table tbody th { vertical-align: top; }
+.quality-table tbody th small { display: block; margin-block-start: 3px; color: var(--ink-2); font-size: .8rem; font-weight: 400; }
+.quality-table td p { max-inline-size: 46ch; margin-block-start: 6px; color: var(--ink-2); font-size: .88rem; line-height: 1.45; text-wrap: pretty; }
+.quality-table--indicadores { min-inline-size: 760px; }
+.quality-table--indicadores thead th:nth-child(1) { inline-size: 25%; }
+.quality-table--indicadores thead th:nth-child(2) { inline-size: 19%; }
+.quality-table--indicadores thead th:nth-child(3) { inline-size: 27%; }
+.quality-table--destinos { min-inline-size: 760px; }
+.quality-row-title { display: block; font-size: .98rem; font-weight: 650; line-height: 1.3; }
+
+.quality-figure { display: block; font-size: .98rem; font-weight: 750; white-space: nowrap; }
+.quality-figure > span { color: var(--ink-2); font-weight: 500; }
+.quality-bar { display: block; block-size: 6px; margin-block-start: 9px; border-radius: var(--radius-pill); background: var(--land-deep); overflow: hidden; }
+.quality-bar > span { display: block; block-size: 100%; border-radius: inherit; background: var(--water-ink); }
+
+.quality-chip, .quality-impact {
+  display: inline-flex; align-items: center; gap: 7px; min-block-size: 24px; padding: 0 10px;
+  border-radius: var(--radius-pill); font-size: .8rem; font-weight: 700; line-height: 1; white-space: nowrap;
+}
+.quality-chip::before, .quality-impact::before { content: ''; inline-size: 7px; block-size: 7px; border-radius: 50%; background: currentColor; }
+.quality-chip--hecho { background: var(--park-wash); color: var(--park-ink); }
+.quality-chip--marcado { background: var(--water-wash); color: var(--water-ink); }
+.quality-chip--pendiente { background: var(--amber-wash); color: var(--amber-ink); }
+.quality-impact--alto { background: var(--route); color: #ffffff; }
+.quality-impact--medio { background: var(--route-wash); color: var(--route); }
+.quality-impact--bajo { background: var(--land); color: var(--ink); }
+.quality-impact--nulo { background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+.quality-row-select {
+  display: inline-flex; align-items: center; gap: 8px; min-block-size: 30px; padding: 0; border: 0; background: transparent;
+  font-weight: 700; cursor: default;
+}
+.quality-zone-number {
+  display: inline-grid; place-items: center; flex: 0 0 auto; inline-size: 22px; block-size: 22px; border-radius: 50%;
+  background: var(--route); color: #ffffff; font-size: .76rem; font-weight: 800; line-height: 1;
+}
+.quality-stack { display: grid; gap: 2px; min-inline-size: 0; }
+.quality-stack strong { font-weight: 650; }
+.quality-stack small { color: var(--ink-2); font-size: .8rem; }
+.quality-muted { color: var(--ink-2); font-size: .88rem; }
+.quality-orders { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
+.quality-order-link { text-decoration: none; }
+.quality-order-link code, .quality-order-link .code { transition: background-color var(--quick), color var(--quick); }
+.quality-order-link:hover .code { background: var(--route-wash); color: var(--route); }
+.quality-order-link:focus-visible { border-radius: var(--radius-pill); }
+
+/* ---------- Mapa y zonas ---------- */
+.quality-relocated { container-type: inline-size; }
+/* Map and zone panels are cards of one grid (--cards, --half set by the component): one row
+   when there are 1 200 px, otherwise rows of half the cards, never narrower than 200 px. */
+.quality-visual {
+  display: grid; gap: 12px; margin-block-end: 22px;
+  grid-template-columns: repeat(auto-fill, minmax(max(200px, calc((100% - (var(--half, 3) - 1) * 12px) / var(--half, 3))), 1fr));
+}
+@container (min-width: 1200px) {
+  .quality-visual { grid-template-columns: repeat(var(--cards, 6), minmax(0, 1fr)); }
+}
+.quality-locator, .quality-zone { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+/* Captions wrap to different heights; the drawings sit on the card's foot so a row lines up. */
+.quality-locator > svg, .quality-zone > svg { align-self: end; }
+.quality-locator { overflow: hidden; border-radius: var(--radius-md); background: #cfe6f6; }
+.quality-locator svg { display: block; inline-size: 100%; block-size: auto; }
+.quality-locator figcaption { display: grid; padding: 9px 12px; background: rgb(255 255 255 / .88); }
+.quality-locator figcaption strong { font-size: .95rem; font-weight: 750; }
+.quality-locator figcaption small { color: var(--ink-2); font-size: .78rem; }
+.quality-land { fill: var(--land); stroke: #cfc8b9; stroke-width: 1; stroke-linejoin: round; }
+.quality-locator-zone circle { fill: var(--route); stroke: #ffffff; stroke-width: 2; }
+.quality-locator-zone text { fill: #ffffff; font: 800 14px var(--font-sans); text-anchor: middle; }
+
+.quality-zones { display: contents; list-style: none; }
+.quality-zones > li { display: grid; min-inline-size: 0; }
+.quality-zone { min-inline-size: 0; overflow: hidden; border-radius: var(--radius-md); background: var(--land); transition: opacity var(--quick); }
+.quality-zone[data-dim] { opacity: .35; }
+.quality-zone figcaption {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 9px; align-items: center;
+  padding: 9px 12px; background: rgb(255 255 255 / .88);
+}
+.quality-zone figcaption strong { font-size: .95rem; font-weight: 750; }
+.quality-zone figcaption small { grid-column: 2; color: var(--ink-2); font-size: .78rem; }
+.quality-zone svg { display: block; inline-size: 100%; block-size: auto; }
+.quality-move { cursor: default; transition: opacity var(--quick); }
+.quality-move line { stroke: var(--route); stroke-width: 2; stroke-linecap: round; }
+.quality-arrowhead { fill: var(--route); }
+.quality-from { fill: #ffffff; stroke: var(--ink-2); stroke-width: 1.5; }
+.quality-to { fill: var(--route); stroke: #ffffff; stroke-width: 2; }
+.quality-target-label { fill: var(--ink); font: 700 12px var(--font-sans); paint-order: stroke; stroke: var(--land); stroke-width: 3.5px; stroke-linejoin: round; }
+.quality-scale line { stroke: var(--ink-2); stroke-width: 1.5; }
+.quality-scale text { fill: var(--ink-2); font: 650 10px var(--font-sans); }
+.quality-zone svg:has(.quality-move[data-active]) .quality-move:not([data-active]) { opacity: .25; }
+.quality-move[data-active] line { stroke-width: 3; }
+.quality-move[data-active] .quality-from { stroke: var(--ink); stroke-width: 2.5; }
+.quality-zone[data-dim] .quality-move { opacity: 1; }
+
+/* ---------- Método ---------- */
+.quality-method { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 40px; align-items: start; }
+.quality-method .sheet-text { margin-block-end: 12px; }
+.quality-sources { max-inline-size: 72ch; color: var(--ink-2); font-size: .84rem; text-wrap: pretty; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 940px) {
+  .quality-method { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1100px) {
+  .quality-table--destinos { min-inline-size: 0; }
+}
+/* The four-column ledger needs about 760 px; below that each indicator becomes a card:
+   title on top, then cases, action and effect side by side, or stacked on phones. */
+@media (max-width: 1000px) {
+  .quality-table--indicadores { min-inline-size: 0; }
+  .quality-table--indicadores thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .quality-table--indicadores, .quality-table--indicadores tbody, .quality-table--indicadores th, .quality-table--indicadores td { display: block; inline-size: 100%; }
+  .quality-table--indicadores tr {
+    display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1.2fr); gap: 10px 20px;
+    padding: 16px 14px; border-block-start: 1px solid var(--line);
+  }
+  .quality-table--indicadores tbody tr:first-child { border-block-start: 0; }
+  .quality-table--indicadores th, .quality-table--indicadores td { padding: 0; border: 0; }
+  .quality-table--indicadores tbody th { grid-column: 1 / -1; }
+  .quality-table--indicadores td::before {
+    content: attr(data-label); display: block; margin-block-end: 4px; color: var(--ink-2); font-size: .76rem; font-weight: 650;
+  }
+  .quality-table--indicadores tbody tr:hover { background: none; }
+  .quality-table td p { max-inline-size: none; }
+}
+@media (max-width: 620px) {
+  .quality-verdict { padding-inline: 18px; }
+  .quality-table--indicadores tr { grid-template-columns: minmax(0, 1fr); }
+  .quality-table--destinos { min-inline-size: 0; }
+  .quality-table--destinos thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .quality-table--destinos, .quality-table--destinos tbody, .quality-table--destinos th, .quality-table--destinos td { display: block; inline-size: 100%; }
+  .quality-table--destinos tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px;
+    padding: 14px; border-block-start: 1px solid var(--line);
+  }
+  .quality-table--destinos tbody tr:first-child { border-block-start: 0; }
+  .quality-table--destinos th, .quality-table--destinos td, .quality-table--destinos td.numeric { padding: 0; border: 0; text-align: start; }
+  .quality-table--destinos tbody th { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+  .quality-table--destinos tbody th small { margin: 0; }
+  .quality-table--destinos td::before {
+    content: attr(data-label); display: block; margin-block-end: 4px; color: var(--ink-2); font-size: .76rem; font-weight: 650;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quality-toggle button, .quality-zone, .quality-move { transition: none; }
+}

@@ -1,0 +1,21 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5174", "--strictPort"],
+      "port": 5174,
+      "autoPort": false,
+      "url": "http://127.0.0.1:5174"
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "C:\\Users\\marcm\\.local\\bin\\uv.exe",
+      "runtimeArgs": ["run", "--directory", "backend", "uvicorn", "app.api:app", "--host", "127.0.0.1", "--port", "8000"],
+      "port": 8000,
+      "autoPort": false,
+      "url": "http://127.0.0.1:8000"
+    }
+  ]
+}
