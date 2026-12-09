@@ -454,8 +454,18 @@ const ERRORES = textos({
   },
 });
 
+/**
+ * Demo estática (`npm run build:pages`, GitHub Pages): no hay API y las respuestas salen de las
+ * instantáneas de demo-api/. En la compilación normal vale false y Vite quita ese código.
+ */
+export const ESTATICO = import.meta.env.VITE_RUTIA_STATIC === '1';
+
+/** Escenario del Planificador ya calculado en la demo estática (cambios en las unidades del formulario). */
+export interface EscenarioDemo { id: string; cambios: Record<string, number> }
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const idioma = idiomaActual();
+  if (ESTATICO) return (await import('./demo/estatico')).pedirDemo<T>(path, idioma, init);
   const errores = ERRORES[idioma];
   let response: Response;
   try {

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Clock3, Languages } from 'lucide-react';
-import { useApi, type Resumen } from './api';
+import { ESTATICO, useApi, type Resumen } from './api';
 import { EvaluationPage } from './Evaluation';
 import { fechaHora } from './format';
 import { OrdersPage } from './Orders';
@@ -28,6 +28,7 @@ const T = textos({
     horaPlan: 'Hora del plan',
     idioma: 'Idioma',
     navegacion: 'Preparando la navegación…',
+    demo: 'Demo estática', demoDatos: 'datos precalculados',
   },
   en: {
     tabs: { resumen: 'Plan', planificador: 'AI planner', evaluacion: 'Evaluation', rutas: 'Routes', pedidos: 'Orders', productos: 'Products', calidad: 'Data quality' },
@@ -37,6 +38,7 @@ const T = textos({
     horaPlan: 'Plan time',
     idioma: 'Language',
     navegacion: 'Preparing navigation…',
+    demo: 'Static demo', demoDatos: 'precomputed data',
   },
   ca: {
     tabs: { resumen: 'Pla', planificador: 'Planificador IA', evaluacion: 'Avaluació', rutas: 'Rutes', pedidos: 'Comandes', productos: 'Productes', calidad: 'Qualitat de dades' },
@@ -46,6 +48,7 @@ const T = textos({
     horaPlan: 'Hora del pla',
     idioma: 'Idioma',
     navegacion: 'Preparant la navegació…',
+    demo: 'Demo estàtica', demoDatos: 'dades precalculades',
   },
 });
 
@@ -173,10 +176,15 @@ export function App() {
       <button type="button" className="skip-link" onClick={() => main.current?.focus()}>{t.saltar}</button>
       <div ref={shell} className={map ? 'shell shell--map' : 'shell'}>
         <header ref={header} className="chassis">
-          <a className="brand" href="#resumen" aria-label={t.titulo}>
+          <a className="brand" href="#resumen" aria-label={ESTATICO ? `${t.titulo} · ${t.demo} · ${t.demoDatos}` : t.titulo}>
             <Mark />
             <span className="brand-name">Rutia</span>
-            <small className="brand-owner">IA Delivery SL · Mataró</small>
+            {/* Demo estática (GitHub Pages): los datos son instantáneas de la API, no hay servidor. */}
+            {ESTATICO
+              ? <small className="brand-owner brand-owner--demo" title={`${t.demo} · ${t.demoDatos}`}>
+                  <span className="brand-demo-full">{t.demo} · {t.demoDatos}</span><span className="brand-demo-short">Demo</span>
+                </small>
+              : <small className="brand-owner">IA Delivery SL · Mataró</small>}
           </a>
           <nav ref={nav} className="channels" aria-label={t.secciones}>
             <span className="channel-pill" aria-hidden="true" />

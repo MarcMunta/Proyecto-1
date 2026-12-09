@@ -142,6 +142,9 @@ main:focus { outline: none; }
 .brand-mark-pin { fill: var(--water); stroke: #ffffff; stroke-width: 1.6; }
 .brand-name { font-size: 1.28rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
 .brand-owner { color: var(--ink-2); font-size: .72rem; line-height: 1.25; white-space: nowrap; }
+/* Demo estática (GitHub Pages): en el sitio del nombre de la empresa, aviso de que los datos son precalculados. */
+.brand-owner--demo { color: var(--amber-ink); font-weight: 650; }
+.brand-demo-short { display: none; }
 
 .channels {
   display: flex; gap: 2px; justify-self: center; min-inline-size: 0; max-inline-size: 100%;
@@ -473,6 +476,18 @@ main:focus { outline: none; }
 .field-unit { display: grid; place-items: center; padding-inline: 12px; background: var(--land-soft); color: var(--ink-2); font-size: .82rem; white-space: nowrap; }
 .scenario-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
 .scenario-result { display: grid; gap: 14px; margin-block-start: 22px; }
+.scenario-presets { margin-block-end: 18px; }
+.scenario-presets .ledger-note { margin-block-start: 0; }
+.scenario-preset-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.scenario-preset {
+  min-block-size: 38px; padding: 0 15px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer;
+  transition: background-color var(--quick), border-color var(--quick), color var(--quick);
+}
+.scenario-preset:hover { border-color: var(--route); color: var(--route); }
+.scenario-preset[aria-pressed='true'] { border-color: var(--route); background: var(--route-wash); color: var(--route); }
+.scenario-preset:focus-visible { border-radius: var(--radius-pill); }
+.scenario-demo-note { max-inline-size: 64ch; margin-block-start: 18px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--land-soft); color: var(--ink-2); }
 .delta { font-weight: 750; }
 .delta--good { color: var(--park-ink); }
 .delta--bad { color: var(--alert); }
@@ -685,7 +700,9 @@ td.numeric { font-weight: 600; }
 /* ---------- Adaptación ---------- */
 /* Siete pestañas: el nombre de la empresa cede su sitio antes de que las pestañas no quepan. */
 @media (max-width: 1280px) {
-  .brand-owner { display: none; }
+  /* La demo se queda en «Demo», más corto que «Rutia»: no quita sitio a las pestañas. */
+  .brand-owner:not(.brand-owner--demo), .brand-demo-full { display: none; }
+  .brand-demo-short { display: inline; }
 }
 
 @media (max-width: 1190px) {

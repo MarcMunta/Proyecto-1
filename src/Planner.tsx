@@ -1,8 +1,8 @@
 import { useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Calculator, Check, Minus, Plus, X } from 'lucide-react';
 import {
-  ApiError, simular, useApi,
-  type CuadranteConductores, type EstadoRuta, type Ficha, type Modelo, type Parametros, type PlanResumen, type Regla, type Simulacion,
+  ApiError, ESTATICO, simular, useApi,
+  type CuadranteConductores, type EscenarioDemo, type EstadoRuta, type Ficha, type Modelo, type Parametros, type PlanResumen, type Regla, type Simulacion,
 } from './api';
 import { contar, diaCorto, duracion, euros, fechaHora, hora, km, ms, num, pct } from './format';
 import { textos, useTextos } from './i18n';
@@ -143,6 +143,12 @@ const T = textos({
       + `Con ${conductores} conductores y ${flota} camiones, el plan sigue dentro de la ley: si faltan personas, las salidas se retrasan en lugar de saltarse descansos. `
       + `Duración media por ruta: ${media}.`,
     alertas: (n: number) => `${n} ${n === 1 ? 'ruta no cumple' : 'rutas no cumplen'} la frescura mínima ni yendo directas`,
+    precalculados: 'Escenarios precalculados',
+    demoNota: 'Demo estática: aquí el modelo no puede volver a planificar. Elige un escenario ya calculado o arranca la API local para probar otros valores.',
+    presets: {
+      'flota-7': '7 camiones', 'flota-12': '12 camiones', 'conductores-8': '8 conductores', 'palets-24': 'Camiones de 24 palets',
+      'frescura-90': 'Frescura mínima del 90 %', 'gasoleo-180': 'Gasóleo a 1,80 €/L', 'conductor-32': 'Conductor a 32 €/h',
+    } as Record<string, string>,
   },
   en: {
     ruta: 'route', rutas: 'routes', conductor: 'driver', conductores: 'drivers', dia: 'day', dias: 'days',
@@ -274,6 +280,12 @@ const T = textos({
       + `With ${conductores} drivers and ${flota} trucks, the plan stays within the law: if there are too few people, departures are delayed rather than skipping rest periods. `
       + `Average duration per route: ${media}.`,
     alertas: (n: number) => `${n} ${n === 1 ? 'route does' : 'routes do'} not meet the minimum freshness even when going direct`,
+    precalculados: 'Precomputed scenarios',
+    demoNota: 'Static demo: the model cannot re-plan here. Pick a scenario that has already been calculated, or start the local API to try other values.',
+    presets: {
+      'flota-7': '7 trucks', 'flota-12': '12 trucks', 'conductores-8': '8 drivers', 'palets-24': '24-pallet trucks',
+      'frescura-90': '90 % minimum freshness', 'gasoleo-180': 'Diesel at €1.80/L', 'conductor-32': 'Driver at €32/h',
+    } as Record<string, string>,
   },
   ca: {
     ruta: 'ruta', rutas: 'rutes', conductor: 'conductor', conductores: 'conductors', dia: 'dia', dias: 'dies',
@@ -405,6 +417,12 @@ const T = textos({
       + `Amb ${conductores} conductors i ${flota} camions, el pla continua dins de la llei: si falten persones, les sortides s’endarrereixen en lloc de saltar-se descansos. `
       + `Durada mitjana per ruta: ${media}.`,
     alertas: (n: number) => `${n} ${n === 1 ? 'ruta no compleix' : 'rutes no compleixen'} la frescor mínima ni anant directes`,
+    precalculados: 'Escenaris precalculats',
+    demoNota: 'Demo estàtica: aquí el model no pot tornar a planificar. Tria un escenari ja calculat o engega l’API local per provar altres valors.',
+    presets: {
+      'flota-7': '7 camions', 'flota-12': '12 camions', 'conductores-8': '8 conductors', 'palets-24': 'Camions de 24 palets',
+      'frescura-90': 'Frescor mínima del 90 %', 'gasoleo-180': 'Gasoli a 1,80 €/L', 'conductor-32': 'Conductor a 32 €/h',
+    } as Record<string, string>,
   },
 });
 
@@ -689,13 +707,21 @@ function Scenario({ parametros }: { parametros: Parametros }) {
   const [state, setState] = useState<{ estado: 'quieto' } | { estado: 'calculando' } | { estado: 'error'; error: ApiError } | { estado: 'listo'; datos: Simulacion }>({ estado: 'quieto' });
   const controller = useRef<AbortController | null>(null);
   const cambiados = campos.some(({ key }) => values[key] !== initial[key]);
+  // Demo estática: sin API no se puede volver a planificar; se ofrecen escenarios ya calculados.
+  const presets = useApi<EscenarioDemo[]>(ESTATICO ? '/plan/escenarios' : null);
+  const conCambios = (escenario: EscenarioDemo) =>
+    Object.fromEntries(campos.map(({ key }) => [key, key in escenario.cambios ? String(escenario.cambios[key]) : initial[key]]));
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
+    void calcular(values);
+  }
+
+  async function calcular(valores: Record<string, string>) {
     controller.current?.abort();
     const abort = new AbortController();
     controller.current = abort;
-    const body = Object.fromEntries(campos.map(({ key, scale }) => [key, Number(values[key]) / (scale ?? 1)]));
+    const body = Object.fromEntries(campos.map(({ key, scale }) => [key, Number(valores[key]) / (scale ?? 1)]));
     setState({ estado: 'calculando' });
     try {
       const datos = await simular(body, abort.signal);
@@ -711,6 +737,23 @@ function Scenario({ parametros }: { parametros: Parametros }) {
       <StripHead id="escenario" title={t.probar}>
         <span>{t.replanifica}</span>
       </StripHead>
+      {ESTATICO && presets.estado === 'listo' && (
+        <div className="scenario-presets">
+          <p className="ledger-note">{t.demoNota}</p>
+          <div className="scenario-preset-list" role="group" aria-label={t.precalculados}>
+            {presets.datos.filter((escenario) => Object.keys(escenario.cambios).length > 0).map((escenario) => {
+              const valores = conCambios(escenario);
+              const activo = campos.every(({ key }) => values[key] === valores[key]);
+              return (
+                <button key={escenario.id} type="button" className="scenario-preset" aria-pressed={activo}
+                  onClick={() => { setValues(valores); void calcular(valores); }}>
+                  {t.presets[escenario.id] ?? Object.entries(escenario.cambios).map(([key, value]) => `${t.campos[key as CampoKey]?.label ?? key} ${num(value)}`).join(' · ')}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <form className="scenario-form" onSubmit={submit}>
         {campos.map((campo) => (
           <NumberField key={campo.key} campo={campo} value={values[campo.key]} changed={values[campo.key] !== initial[campo.key]}
@@ -728,7 +771,9 @@ function Scenario({ parametros }: { parametros: Parametros }) {
       </form>
       <div aria-live="polite">
         {state.estado === 'calculando' && <Loading label={t.planificando} />}
-        {state.estado === 'error' && <Failure error={state.error} />}
+        {state.estado === 'error' && (ESTATICO && state.error.status === 501
+          ? <p className="scenario-demo-note">{state.error.message}</p>
+          : <Failure error={state.error} />)}
         {state.estado === 'listo' && <ScenarioResult datos={state.datos} />}
       </div>
     </section>
