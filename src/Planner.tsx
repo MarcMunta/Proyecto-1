@@ -7,6 +7,7 @@ import {
 import { contar, diaCorto, duracion, euros, fechaHora, hora, km, ms, num, pct } from './format';
 import { textos, useTextos } from './i18n';
 import { Cargado, Code, Failure, Fact, Loading, PageTitle, Status, StripHead } from './ui';
+import { FleetSection, RiskSection } from './Insights';
 
 type CampoKey = 'flota' | 'conductores' | 'palets_por_camion' | 'unidades_por_palet' | 'frescura_minima' | 'precio_gasoleo'
   | 'consumo_vacio_l_100km' | 'consumo_lleno_l_100km' | 'frio_l_h' | 'coste_conductor_h';
@@ -115,6 +116,9 @@ const T = textos({
       + 'Un camión lleno gasta más que uno vacío, así que el modelo prefiere descargar pronto los envíos más pesados: '
       + 'cada parada abarata el resto del viaje y la vuelta en vacío es el tramo más barato.',
     escenarioNoCalculado: 'El escenario no se ha podido calcular.',
+    literal: 'Supuestos literales del enunciado',
+    literalAyuda: 'Coste por kilómetro y velocidad media constantes, en lugar del modelo de gasóleo, conductor y normas de velocidad',
+    costeKm: 'Coste por km', velocidad: 'Velocidad media',
     probar: 'Probar un escenario',
     replanifica: 'El modelo vuelve a planificar los 133 pedidos con estos valores',
     calculando: 'Calculando…',
@@ -246,6 +250,9 @@ const T = textos({
       + 'A loaded truck burns more fuel than an empty one, so the model prefers to unload the heaviest shipments early: '
       + 'each stop makes the rest of the trip cheaper, and the empty return is the cheapest stretch.',
     escenarioNoCalculado: 'The scenario could not be calculated.',
+    literal: 'Literal assumptions of the brief',
+    literalAyuda: 'Constant cost per kilometre and average speed, instead of the diesel, driver and speed-rule model',
+    costeKm: 'Cost per km', velocidad: 'Average speed',
     probar: 'Try a scenario',
     replanifica: 'The model replans all 133 orders with these values',
     calculando: 'Calculating…',
@@ -377,6 +384,9 @@ const T = textos({
       + 'Un camió ple gasta més que un de buit, així que el model prefereix descarregar aviat els enviaments més pesants: '
       + 'cada parada abarateix la resta del viatge i la tornada en buit és el tram més barat.',
     escenarioNoCalculado: 'No s’ha pogut calcular l’escenari.',
+    literal: 'Supòsits literals de l’enunciat',
+    literalAyuda: 'Cost per quilòmetre i velocitat mitjana constants, en lloc del model de gasoil, conductor i normes de velocitat',
+    costeKm: 'Cost per km', velocidad: 'Velocitat mitjana',
     probar: 'Prova un escenari',
     replanifica: 'El model torna a planificar les 133 comandes amb aquests valors',
     calculando: 'Calculant…',
@@ -440,6 +450,8 @@ export function Planner() {
         </div>
         <Loads resumen={datos.resumen} capacidad={datos.parametros.palets_por_camion} />
         <DriverRoster />
+        <FleetSection />
+        <RiskSection />
         <Scenario parametros={datos.parametros} />
         <section className="sheet" aria-labelledby="supuestos">
           <StripHead id="supuestos" title={t.supuestos}>
@@ -468,7 +480,7 @@ export function Planner() {
 }
 
 /** Cada regla medida sobre el plan: el valor es el peor caso de todas las rutas y conductores. */
-function Compliance({ reglas, rutas, conductores }: { reglas: Regla[]; rutas: number; conductores: number }) {
+export function Compliance({ reglas, rutas, conductores }: { reglas: Regla[]; rutas: number; conductores: number }) {
   const t = useTextos(T);
   const cumplidas = reglas.filter((regla) => regla.cumple).length;
   return <>
@@ -658,6 +670,35 @@ function NumberField({ campo, value, changed, onChange }: { campo: Campo; value:
   );
 }
 
+/** Campo de los supuestos literales (coste por km y velocidad constantes): mismo aspecto que el resto. */
+function LiteralField({ label, unit, min, max, step, nudge = step, value, onChange }: {
+  label: string; unit: string; min: number; max: number; step: number; nudge?: number; value: string; onChange: (value: string) => void;
+}) {
+  const t = useTextos(T);
+  const id = useId();
+  const numero = Number(value);
+  const bump = (direccion: 1 | -1) => {
+    const base = value.trim() !== '' && Number.isFinite(numero) ? numero : min;
+    const siguiente = Math.min(max, Math.max(min, Math.round((base + direccion * nudge) / nudge) * nudge));
+    onChange(String(Number(siguiente.toFixed((String(nudge).split('.')[1] ?? '').length))));
+  };
+  return (
+    <div className="field" data-changed>
+      <label className="field-label" htmlFor={id}>{label}</label>
+      <span className="field-input">
+        <button type="button" className="field-step" tabIndex={-1} aria-label={t.bajar(label.toLowerCase())}
+          disabled={Number.isFinite(numero) && numero <= min} onClick={() => bump(-1)}><Minus size={16} aria-hidden="true" /></button>
+        <input id={id} type="number" inputMode="decimal" min={min} max={max} step={step} required
+          aria-describedby={`${id}-rango`} value={value} onChange={(event) => onChange(event.target.value)} />
+        <span className="field-unit">{unit}</span>
+        <button type="button" className="field-step" tabIndex={-1} aria-label={t.subir(label.toLowerCase())}
+          disabled={Number.isFinite(numero) && numero >= max} onClick={() => bump(1)}><Plus size={16} aria-hidden="true" /></button>
+      </span>
+      <span id={`${id}-rango`} className="field-hint">{t.rango(num(min), num(max))}</span>
+    </div>
+  );
+}
+
 /** Why the plan cannot merge more routes and why every truck comes back empty. */
 function Loads({ resumen, capacidad }: { resumen: PlanResumen; capacidad: number }) {
   const t = useTextos(T);
@@ -686,16 +727,23 @@ function Scenario({ parametros }: { parametros: Parametros }) {
   const t = useTextos(T);
   const initial = Object.fromEntries(campos.map(({ key, scale }) => [key, String(Math.round(parametros[key] * (scale ?? 1) * 100) / 100)]));
   const [values, setValues] = useState<Record<string, string>>(initial);
+  const [literal, setLiteral] = useState(false);
+  const [costeKm, setCosteKm] = useState('1.1');
+  const [velocidad, setVelocidad] = useState('70');
   const [state, setState] = useState<{ estado: 'quieto' } | { estado: 'calculando' } | { estado: 'error'; error: ApiError } | { estado: 'listo'; datos: Simulacion }>({ estado: 'quieto' });
   const controller = useRef<AbortController | null>(null);
-  const cambiados = campos.some(({ key }) => values[key] !== initial[key]);
+  const cambiados = literal || campos.some(({ key }) => values[key] !== initial[key]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     controller.current?.abort();
     const abort = new AbortController();
     controller.current = abort;
-    const body = Object.fromEntries(campos.map(({ key, scale }) => [key, Number(values[key]) / (scale ?? 1)]));
+    const body = {
+      ...Object.fromEntries(campos.map(({ key, scale }) => [key, Number(values[key]) / (scale ?? 1)])),
+      coste_km: literal ? Number(costeKm) : null,
+      velocidad_kmh: literal ? Number(velocidad) : null,
+    };
     setState({ estado: 'calculando' });
     try {
       const datos = await simular(body, abort.signal);
@@ -716,12 +764,20 @@ function Scenario({ parametros }: { parametros: Parametros }) {
           <NumberField key={campo.key} campo={campo} value={values[campo.key]} changed={values[campo.key] !== initial[campo.key]}
             onChange={(value) => setValues((actual) => ({ ...actual, [campo.key]: value }))} />
         ))}
+        <label className="toggle">
+          <input type="checkbox" checked={literal} onChange={(event) => setLiteral(event.target.checked)} />
+          <span>{t.literal}<small>{t.literalAyuda}</small></span>
+        </label>
+        {literal && <>
+          <LiteralField label={t.costeKm} unit="€/km" min={0.2} max={5} step={0.01} nudge={0.05} value={costeKm} onChange={setCosteKm} />
+          <LiteralField label={t.velocidad} unit="km/h" min={40} max={90} step={1} value={velocidad} onChange={setVelocidad} />
+        </>}
         <div className="scenario-actions">
           <button type="submit" className="button button--ink" disabled={state.estado === 'calculando'}>
             <Calculator size={17} aria-hidden="true" /> {state.estado === 'calculando' ? t.calculando : t.calcular}
           </button>
           <button type="button" className="button button--quiet" disabled={!cambiados && state.estado === 'quieto'}
-            onClick={() => { setValues(initial); setState({ estado: 'quieto' }); }}>
+            onClick={() => { setValues(initial); setLiteral(false); setState({ estado: 'quieto' }); }}>
             {t.restablecer}
           </button>
         </div>

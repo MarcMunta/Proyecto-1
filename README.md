@@ -5,8 +5,25 @@
 Rutia es la herramienta de planificación de IA Delivery SL para repartir productos refrigerados desde la base de Mataró. Lee la base de datos del proyecto (`bbdd/`), calcula el plan de rutas con un modelo de optimización y lo muestra en una web pensada para el planificador de tráfico.
 
 - **Backend**: FastAPI + DuckDB sobre las capas `silver` y `gold` de la BBDD (`backend/`).
-- **Modelo**: planificador heurístico de rutas con capacidad, frescura y tiempos de conducción (`backend/app/planner.py`).
+- **Modelo**: planificador heurístico de rutas con capacidad, frescura y tiempos de conducción que aprende los pesos de su fórmula de ahorros (`backend/app/planner.py`, `aprendizaje.py`), más flota mínima (`flota.py`), riesgo con Monte Carlo (`incertidumbre.py`) y escenarios de España, Portugal y Andorra (`escenarios.py`).
 - **Web**: React + TypeScript + Vite (`src/`), con mapas Mapbox GL o Leaflet, en español, inglés y catalán.
+
+**Resultado**: 45 rutas en lugar de 133 para los 133 pedidos, 67.511 € (−59,5 %), ninguna entrega por debajo de 2/3 de vida útil y las 11 normas del plan cumplidas (conducción, descansos, trabajo, gasóleo, vida útil y carga).
+
+## Documentación
+
+| Documento | Contenido |
+| --- | --- |
+| [docs/memoria.md](docs/memoria.md) | Memoria del proyecto siguiendo CRISP-DM y los 10 pasos de un proyecto de IA |
+| [docs/requisitos.md](docs/requisitos.md) | Requisitos funcionales y no funcionales con su criterio de aceptación y su prueba |
+| [docs/casos-de-uso.md](docs/casos-de-uso.md) | Actores, 15 casos de uso y escenarios de usuario |
+| [docs/arquitectura.md](docs/arquitectura.md) | Diagramas C4, flujo de datos, secuencias y despliegue |
+| [docs/especificacion-tecnica.md](docs/especificacion-tecnica.md) | Modelo matemático, algoritmos, API, formatos y cómo ampliarlo |
+| [docs/pruebas.md](docs/pruebas.md) | Pruebas unitarias, de integración, de requisitos y de aceptación con sus resultados |
+| [docs/rendimiento.md](docs/rendimiento.md) | Tiempos, escalabilidad, latencias y mejoras propuestas |
+| [docs/seguridad-privacidad.md](docs/seguridad-privacidad.md) | Amenazas, controles, RGPD y paso a producción |
+| [docs/manual-usuario.md](docs/manual-usuario.md) | Manual paso a paso con capturas y ejemplos |
+| [docs/guion-video.md](docs/guion-video.md) | Guion del vídeo de casos de uso |
 
 ## Arranque local
 
@@ -37,8 +54,10 @@ npm.cmd run build
 ```
 
 ```powershell
-uv run --directory backend pytest
+cd backend; $env:RUTIA_OSRM="0"; uv run pytest
 ```
+
+Resultado esperado: 52 tests correctos (`RUTIA_OSRM=0` usa solo la caché de carreteras, sin internet).
 
 ## Idiomas
 
@@ -47,21 +66,22 @@ La web está en español (por defecto), inglés y catalán; el selector está en
 ## Pantallas
 
 - **Plan**. Registro de salidas: cada camión es un canal y cada ruta un trazo a escala desde la salida hasta el regreso, con marcas en cada entrega y la línea roja de «ahora». Al pasar el puntero o el foco por un trazo se resalta y se lee la ruta. Debajo, las entregas de hoy, las próximas salidas, los pedidos más cerca del umbral de frescura y lo que ahorra el modelo.
-- **Planificador IA**. Cómo decide el modelo, el coste en cada fase, las normas de conducción que cumple el plan (con el peor caso medido) y el cuadrante de conductores con sus descansos semanales en casa. Permite probar un escenario (camiones, conductores, palets, frescura mínima, gasóleo, consumos en vacío y a plena carga, equipo de frío, coste del conductor) y compararlo con el plan actual.
-- **Evaluación**. Compara el modelo con otros cinco métodos en 30 escenarios con los tests de Friedman, Nemenyi y Wilcoxon-Holm, intervalos bootstrap, sensibilidad de cada supuesto y una prueba de estrés.
+- **Planificador IA**. Cómo decide el modelo, el coste en cada fase, las normas de conducción que cumple el plan (con el peor caso medido), el cuadrante de conductores con sus descansos semanales en casa, la **flota mínima e inversión** para un plazo de entrega y el **riesgo del plan** con 300 simulaciones. Permite probar un escenario (camiones, conductores, palets, frescura mínima, gasóleo, consumos en vacío y a plena carga, equipo de frío, coste del conductor o los supuestos literales del enunciado: coste por km y velocidad constantes) y compararlo con el plan actual.
+- **Escenarios**. Genera un lote de entrenamiento (500 pedidos × 100 líneas a las capitales de España, Portugal y Andorra) o importa pedidos reales de un CSV, y lo planifica con el mismo modelo: rutas, mapa por país, normas, flota mínima y tiempo de cálculo. Las filas inválidas del CSV se listan con su motivo.
+- **Evaluación**. Compara el modelo con otros cinco métodos en 30 escenarios con los tests de Friedman, Nemenyi y Wilcoxon-Holm, intervalos bootstrap, sensibilidad de cada supuesto, una prueba de estrés y lo que ha aprendido el modelo.
 - **Rutas**. Mapa a pantalla completa, sin márgenes, con la barra de la app flotando encima. Muestra el trazado por carretera, las paradas (entregas, pausas, repostajes y descansos nocturnos), los kilómetros de vuelta en vacío y los datos de cada parada.
 - **Navegación**. Desde una ruta o un pedido, simula el trayecto del camión hasta la entrega con indicaciones giro a giro. El camión para en cada pausa, repostaje y fin de jornada del plan, en su punto de la carretera, y el reloj «Al volante» llega a cada parada con el tiempo exacto del plan (4 h 30 en la primera pausa). Los descansos largos se ven en unos segundos con su cuenta atrás.
-- **Pedidos** y **Productos**. Búsqueda, filtros, orden y paginación sobre los 133 pedidos y los 10.000 productos, con su ficha de detalle (líneas, lotes de fabricación, entregas y frescura). Cada pedido dice cuándo empieza a fabricarse, cuántos días de vida útil le quedan al llegar y si se entrega a la ida o a la vuelta.
+- **Pedidos** y **Productos**. Búsqueda, filtros, orden y paginación sobre los 133 pedidos y los 10.000 productos, con su ficha de detalle (líneas, lotes de fabricación, entregas y frescura). Cada pedido dice cuándo empieza a fabricarse, cuántos días de vida útil le quedan al llegar, si se entrega a la ida o a la vuelta y cuándo caducaría con la fórmula literal del enunciado.
 - **Calidad de datos**. Coordenadas corregidas, acceso por carretera y la limpieza aplicada a la BBDD.
 
 La hora de referencia del plan es el mediodía del día de la primera salida (11 de diciembre de 2026 con los pedidos actuales): marca qué rutas están en curso, completadas o programadas.
 
 ## Modelo de planificación
 
-El modelo no se entrena con datos: es una búsqueda heurística sobre los pedidos reales de la BBDD.
+El modelo es una búsqueda heurística sobre los pedidos reales de la BBDD que aprende de escenarios ya resueltos los dos pesos de su fórmula de ahorros.
 
 1. **Fabricación sincronizada**. Cada línea termina de fabricarse justo antes de la salida, así que la vida útil empieza a contar al cargar el camión. La frescura en destino es la vida útil que le queda al producto más perecedero del pedido; el mínimo por defecto es 2/3 (regla del tercio).
-2. **Ahorros de Clarke-Wright**. Parte de un viaje por pedido y fusiona viajes mientras ahorran tiempo y la ruta sigue siendo factible: 33 palets enteros por camión, frescura mínima y las normas de conducción.
+2. **Ahorros de Clarke-Wright generalizados** (Paessens). Parte de un viaje por pedido y fusiona viajes por orden de ahorro `t(a,0) + t(0,b) − λ·t(a,b) + μ·|t(a,0) − t(0,b)|` mientras la ruta sigue siendo factible: 33 palets enteros por camión, frescura mínima y las normas de conducción. λ = 0,6 y μ = 0,4 se aprenden con `scripts/aprender.py`.
 3. **Búsqueda local (VND)**. Reordena paradas y mueve o intercambia pedidos entre rutas mientras baje el coste total.
 4. **Simulación de cada ruta**. Recorre la ida, las entregas y la vuelta a Mataró con pausas, descargas, repostajes y noches. Las entregas que quedan después del punto más lejano se hacen a la vuelta.
 5. **Cuadrante de conductores**. Cada ruta sale en cuanto su pedido está fabricado, en el camión que antes queda libre y con el conductor descansado que menos ha conducido en las dos últimas semanas.
@@ -82,7 +102,7 @@ Cada ruta y el cuadrante entero se comprueban contra el Reglamento CE 561/2006, 
 | Descanso semanal | 45 h en casa como mucho tras seis días; nunca en la cabina |
 | Gasóleo | Repostaje en una pausa si no llega a la base; nunca por debajo del 15 % del depósito |
 
-La plantilla por defecto es de 14 conductores para 10 camiones, así los camiones siguen saliendo mientras unos conductores descansan. Si con los valores de un escenario no cabe una ruta dentro de las normas, la API responde 422.
+La plantilla por defecto es de 14 conductores para 10 camiones, así los camiones siguen saliendo mientras unos conductores descansan. Si con la plantilla de un escenario el cuadrante no cabe dentro de las normas, la API responde 422; si un pedido no cumple la frescura ni yendo directo, el plan lo marca con una alerta.
 
 Todo el género sale de Mataró, así que el último tramo de cada ruta vuelve en vacío. El plan lo mide (kilómetros de vuelta en vacío) para que se vea el margen de un futuro retorno con carga.
 

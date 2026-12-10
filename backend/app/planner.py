@@ -50,6 +50,7 @@ class Envio:
     caducidad_dias: int
     fabricacion_dias: int
     listo: datetime
+    fecha_pedido: datetime | None = None
 
 
 @dataclass
@@ -116,10 +117,16 @@ class Recorrido:
 
 
 def preparar_envios(pedidos: pd.DataFrame, nodo_por_destino: dict[int, int], params: PlanParams) -> list[Envio]:
-    """Un envío por pedido; los pedidos mayores que un camión se dividen en cargas completas."""
+    """Un envío por pedido, en un único camión (como pide el enunciado).
+
+    La fabricación empieza el día siguiente al pedido y el pedido está listo cuando acaba su
+    producto más lento. Solo un pedido mayor que un camión entero, que no se puede servir con un
+    único vehículo, se divide en cargas completas (y la API lo avisa).
+    """
     envios = []
     for row in pedidos.itertuples(index=False):
-        inicio_fab = pd.Timestamp(row.fecha_pedido).normalize() + pd.Timedelta(days=1)
+        fecha = pd.Timestamp(row.fecha_pedido)
+        inicio_fab = fecha.normalize() + pd.Timedelta(days=1)
         listo = (inicio_fab + pd.Timedelta(days=int(row.fabricacion_max_dias))).to_pydatetime()
         restantes, parte = int(row.unidades), 1
         partes = math.ceil(restantes / params.capacidad)
@@ -128,7 +135,7 @@ def preparar_envios(pedidos: pd.DataFrame, nodo_por_destino: dict[int, int], par
             code = f"P-{int(row.id_pedido):04d}" + (f"/{parte}" if partes > 1 else "")
             envios.append(Envio(code, int(row.id_pedido), nodo_por_destino[int(row.id_destino)], unidades,
                                 math.ceil(unidades / params.unidades_por_palet), int(row.caducidad_min_dias),
-                                int(row.fabricacion_max_dias), listo))
+                                int(row.fabricacion_max_dias), listo, fecha.to_pydatetime()))
             restantes -= unidades
             parte += 1
     return envios
@@ -298,8 +305,11 @@ def simular(envios: list[Envio], m: Matriz, p: PlanParams) -> Recorrido:
     servicio = driving + descarga + sum(e.fin - e.inicio for e in eventos if e.tipo in ("pausa", "repostaje"))
     unidades = sum(e.unidades for e in envios)
     palets = sum(e.palets for e in envios)
-    coste = (litros * p.precio_gasoleo + servicio / 3600 * p.coste_conductor_h
-             + p.coste_fijo_salida + noches * p.dieta_noche)
+    if p.coste_km is not None:   # supuesto literal del enunciado: el km cuesta siempre lo mismo
+        coste = km * p.coste_km
+    else:
+        coste = (litros * p.precio_gasoleo + servicio / 3600 * p.coste_conductor_h
+                 + p.coste_fijo_salida + noches * p.dieta_noche)
     frescura_min = min(frescuras) if frescuras else 1.0
     return Recorrido(envios, eventos, km, driving, servicio, t, noches, litros, coste, litros * p.co2_kg_l,
                      frescura_min, unidades, palets,
@@ -410,12 +420,23 @@ def _intercambiar(rutas: list[Recorrido], m: Matriz, p: PlanParams) -> bool:
     return mejora
 
 
+def ahorro(m: Matriz, a: int, b: int, lam: float = 1.0, mu: float = 0.0) -> float:
+    """Ahorro de ir de `a` a `b` sin pasar por la base (Paessens, 1988).
+
+    s = d(a,0) + d(0,b) − λ·d(a,b) + μ·|d(a,0) − d(0,b)|. Con λ = 1 y μ = 0 es el ahorro
+    clásico de Clarke y Wright (1964); λ < 1 favorece unir destinos algo más separados y μ > 0
+    premia unir un destino cercano con uno lejano. λ y μ se aprenden (módulo `aprendizaje`).
+    """
+    ida, vuelta = m.dur[a, 0], m.dur[0, b]
+    return ida + vuelta - lam * m.dur[a, b] + mu * abs(ida - vuelta)
+
+
 def ahorros(envios: list[Envio], individuales: list[Recorrido], m: Matriz, p: PlanParams) -> list[Recorrido]:
     """Ahorros de Clarke-Wright (versión asimétrica: fin de una ruta → inicio de otra)."""
     rutas: dict[int, Recorrido] = dict(enumerate(individuales))
     owner = {e.id: i for i, e in enumerate(envios)}
     savings = sorted(
-        ((m.dur[a.nodo, 0] + m.dur[0, b.nodo] - m.dur[a.nodo, b.nodo], a.id, b.id)
+        ((ahorro(m, a.nodo, b.nodo, p.ahorro_lambda, p.ahorro_mu), a.id, b.id)
          for a in envios for b in envios if a is not b),
         reverse=True,
     )

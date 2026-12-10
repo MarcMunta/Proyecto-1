@@ -85,6 +85,10 @@ _t("El consumo en vacío no puede ser mayor que el de plena carga.",
    "Consumption when empty cannot be higher than consumption at full load.",
    "El consum en buit no pot ser més gran que el de càrrega plena.")
 
+_t("Aún no hay nada aprendido: ejecuta scripts/aprender.py",
+   "Nothing has been learned yet: run scripts/aprender.py",
+   "Encara no s’ha après res: executa scripts/aprender.py")
+
 # Progreso de la evaluación
 _t("plan real", "actual plan", "pla real")
 _t("sensibilidad", "sensitivity analysis", "sensibilitat")
@@ -392,7 +396,7 @@ def frase(texto: Any, idioma: str) -> Any:
 # --------------------------------------------------------------- cargas útiles
 # Claves cuyo contenido es voluminoso y no lleva prosa (geometría, entregas, series): no se recorren.
 _SIN_PROSA = {"tramos", "geometria", "geometriaVuelta", "entregas", "lineasDetalle", "instancias", "traza",
-              "curvas", "items", "linea", "porPedido"}
+              "curvas", "items", "linea", "porPedido", "mapa", "puntos", "histograma", "rejilla"}
 _TEXTO = {"alerta", "motivo", "metodo", "progreso"}
 
 

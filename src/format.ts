@@ -17,8 +17,9 @@ export function setLocale(next: string) {
   dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   shortDayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' });
   dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
-  euroFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  euroCentsFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
+  // Agrupar siempre los miles, como el resto de cifras: en es-ES el formato por defecto deja «7053 €» junto a «2.142 km».
+  euroFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: true });
+  euroCentsFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', useGrouping: true });
 }
 setLocale(locale);
 

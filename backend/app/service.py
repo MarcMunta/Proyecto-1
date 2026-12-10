@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import os
 import threading
+from dataclasses import asdict
 from datetime import datetime, timedelta
 from functools import cached_property
 
@@ -13,7 +15,7 @@ import numpy as np
 import pandas as pd
 import shapely
 
-from . import config, cuadrante, data, evaluacion, osrm, planner
+from . import aprendizaje, config, cuadrante, data, escenarios, evaluacion, flota, incertidumbre, osrm, planner
 from .config import PlanParams
 from .geo import Municipios, bearing, haversine_km
 
@@ -55,10 +57,21 @@ class Motor:
         self._eval_hilo: threading.Thread | None = None
         self.eval_progreso = ""
         self.eval_error: str | None = None
+        self._flota: dict[PlanParams, list[dict]] = {}
+        self._riesgo: dict[PlanParams, dict] = {}
+        self._redes: dict[int, list[dict]] = {}
+        self._escenarios: dict[tuple, dict] = {}
+        self._escenario_lock = threading.Lock()
 
     @cached_property
     def municipios(self) -> Municipios:
         return Municipios.load()
+
+    def matriz_para(self, p: PlanParams) -> planner.Matriz:
+        """Matriz de carreteras; con velocidad constante (supuesto del enunciado), tiempo = distancia / v."""
+        if not p.velocidad_kmh:
+            return self.matriz
+        return planner.Matriz(self.matriz.dist, self.matriz.dist / (p.velocidad_kmh / 3.6), "velocidad constante")
 
     # ------------------------------------------------------------------ plan
     def plan(self, params: PlanParams | None = None) -> dict:
@@ -70,7 +83,7 @@ class Motor:
 
     def _construir(self, p: PlanParams) -> dict:
         envios = planner.preparar_envios(self.ds.pedidos, self.nodo, p)
-        resultado = planner.optimizar(envios, self.matriz, p)
+        resultado = planner.optimizar(envios, self.matriz_para(p), p)
         agenda = cuadrante.asignar(resultado.recorridos, p)
         asignacion = agenda.asignacion
         referencia = asignacion[0][3].replace(hour=12)
@@ -97,7 +110,7 @@ class Motor:
         return {
             "parametros": p.to_dict(),
             "referencia": iso(referencia),
-            "matriz": self.matriz.fuente,
+            "matriz": self.matriz_para(p).fuente,
             "resumen": {
                 **total,
                 "envios": sum(len(r["entregas"]) for r in rutas),
@@ -235,6 +248,90 @@ class Motor:
             log.exception("La evaluación del modelo ha fallado")
             self.eval_error = str(error) or type(error).__name__
 
+    # ------------------------------------------------- flota mínima e incertidumbre
+    def analisis_flota(self, objetivo_dias: float, p: PlanParams | None = None) -> dict:
+        """Curva flota ↔ plazo del plan (se calcula una vez por parámetros) y recomendación."""
+        p = p or PlanParams()
+        recs = [r["_rec"] for r in self.plan(p)["rutas"]]
+        with self._lock:
+            if p not in self._flota:
+                self._flota[p] = flota.curva(recs, p)
+            puntos = self._flota[p]
+        return flota.analizar(recs, p, objetivo_dias, puntos)
+
+    def riesgo(self, p: PlanParams | None = None) -> dict:
+        """Monte Carlo del plan con tiempos de carretera y descarga inciertos."""
+        p = p or PlanParams()
+        plan = self.plan(p)
+        with self._lock:
+            if p not in self._riesgo:
+                self._riesgo[p] = incertidumbre.analizar([r["_rec"] for r in plan["rutas"]],
+                                                         [r["id"] for r in plan["rutas"]], self.matriz_para(p), p)
+            return self._riesgo[p]
+
+    # ------------------------------------------------------------- escenarios
+    def escenario_generado(self, pet: escenarios.Peticion, p: PlanParams, objetivo_dias: float) -> dict:
+        clave = (pet, p, objetivo_dias)
+        with self._escenario_lock:   # uno a la vez: un escenario grande ocupa la CPU unos segundos
+            if clave not in self._escenarios:
+                if len(self._escenarios) >= 16:
+                    self._escenarios.pop(next(iter(self._escenarios)))
+                fecha = pd.Timestamp(self.ds.pedidos["fecha_pedido"].min()).to_pydatetime()
+                esc = escenarios.generar(pet, self.ds.provincias, self.municipios.frame, self.ds.destinos,
+                                         self.ds.productos, fecha)
+                self._escenarios[clave] = {"peticion": asdict(pet),
+                                           **escenarios.planificar(esc, self.ds.productos, p, objetivo_dias)}
+            return self._escenarios[clave]
+
+    def escenario_importado(self, filas: list[dict], p: PlanParams, objetivo_dias: float) -> dict:
+        esc = escenarios.importar(filas, self.ds.destinos, self.ds.productos)   # ValueError si hay errores
+        with self._escenario_lock:
+            return escenarios.planificar(esc, self.ds.productos, p, objetivo_dias)
+
+    def plantilla_csv(self, pedidos: int = 3) -> str:
+        """CSV de ejemplo para importar: pedidos reales de la BBDD y dos destinos por coordenadas."""
+        cab = "id_pedido;fecha_pedido;id_cliente;id_destino;nombre_destino;pais;latitud;longitud;id_producto;cantidad"
+        filas = [cab]
+        for ped in self.ds.pedidos.head(pedidos).itertuples(index=False):
+            fecha = pd.Timestamp(ped.fecha_pedido).strftime("%Y-%m-%d %H:%M:%S")
+            for lin in self.ds.lineas[self.ds.lineas["id_pedido"] == ped.id_pedido].head(5).itertuples(index=False):
+                filas.append(f"{ped.id_pedido};{fecha};{ped.id_cliente};{ped.id_destino};;;;;{lin.id_producto};{lin.cantidad}")
+        fecha = pd.Timestamp(self.ds.pedidos["fecha_pedido"].min()).strftime("%Y-%m-%d %H:%M:%S")
+        productos = self.ds.productos["id_producto"].head(6).tolist()
+        for pid, nombre, pais, lat, lon, prods in ((9001, "Porto", "Portugal", 41.1579, -8.6291, productos[:3]),
+                                                   (9002, "Andorra la Vella", "Andorra", 42.5063, 1.5218, productos[3:])):
+            for k, prod in enumerate(prods):
+                filas.append(f"{pid};{fecha};1;;{nombre};{pais};{lat};{lon};{prod};{40 + 20 * k}")
+        return "\n".join(filas) + "\n"
+
+    # ------------------------------------------------------------- aprendizaje
+    def casos_aprendizaje(self, d: aprendizaje.DisenoAprendizaje
+                          ) -> tuple[list[aprendizaje.Caso], list[aprendizaje.Caso], aprendizaje.Caso]:
+        """Experiencia para aprender: escenarios generados y pedidos reales (entrenamiento y prueba)."""
+        p = PlanParams()
+        envios = self._preparar(p)
+        rng = np.random.default_rng(d.semilla)
+        entrenamiento, prueba = [], []
+        fecha = pd.Timestamp(self.ds.pedidos["fecha_pedido"].min()).to_pydatetime()
+        for k in range(d.sinteticos):
+            pet = escenarios.Peticion(pedidos=d.pedidos_sinteticos, destinos_extra=40, semilla=d.semilla * 100 + k)
+            esc = escenarios.generar(pet, self.ds.provincias, self.municipios.frame, self.ds.destinos,
+                                     self.ds.productos, fecha)
+            _, _, env, m = escenarios.preparar(esc, self.ds.productos, p)
+            entrenamiento.append(aprendizaje.Caso("sintetico", env, m))
+        entrenamiento += aprendizaje.subconjuntos(envios, self.matriz, d.reales_entrenamiento, d.pedidos_reales, rng)
+        prueba += aprendizaje.subconjuntos(envios, self.matriz, d.reales_prueba, d.pedidos_reales, rng)
+        return entrenamiento, prueba, aprendizaje.Caso("plan", envios, self.matriz)
+
+    @staticmethod
+    def informe_aprendizaje() -> dict | None:
+        try:
+            datos = json.loads(config.APRENDIZAJE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        p = PlanParams()
+        return {**datos, "activo": {"lambda": p.ahorro_lambda, "mu": p.ahorro_mu}}
+
     # ---------------------------------------------------------------- vistas
     def publico(self, plan: dict) -> dict:
         """Plan sin campos internos, para la API."""
@@ -268,7 +365,17 @@ class Motor:
         }
 
     def red(self, plan: dict) -> list[dict]:
-        """Trazado simplificado de todas las rutas (solo caché local, sin peticiones nuevas)."""
+        """Trazado simplificado de todas las rutas (solo caché local, sin peticiones nuevas).
+
+        Leer y simplificar los 45 trazados cuesta casi 2 s; se guarda por plan (los planes viven en
+        `self._planes` mientras dura el proceso, así que su `id` no se reutiliza).
+        """
+        clave = id(plan)
+        if clave not in self._redes:
+            self._redes[clave] = self._trazar_red(plan)
+        return self._redes[clave]
+
+    def _trazar_red(self, plan: dict) -> list[dict]:
         red = []
         for ruta in plan["rutas"]:
             nodes = [0] + [e.nodo for e in ruta["_rec"].envios] + [0]

@@ -1,0 +1,311 @@
+# Manual de usuario de Rutia
+
+Guía paso a paso para el **jefe de tráfico** de IA Delivery SL y para quien prepare escenarios. Cada sección dice para qué sirve la pantalla, cómo se usa y un ejemplo con las cifras reales del plan.
+
+## Índice
+
+1. [Antes de empezar](#1-antes-de-empezar)
+2. [La barra superior](#2-la-barra-superior)
+3. [Plan: qué sale hoy](#3-plan-qué-sale-hoy)
+4. [Rutas y navegación](#4-rutas-y-navegación)
+5. [Pedidos y productos](#5-pedidos-y-productos)
+6. [Planificador IA](#6-planificador-ia)
+7. [Escenarios: generar e importar](#7-escenarios-generar-e-importar)
+8. [Evaluación del modelo](#8-evaluación-del-modelo)
+9. [Calidad de datos](#9-calidad-de-datos)
+10. [En el móvil y con teclado](#10-en-el-móvil-y-con-teclado)
+11. [Ejemplos prácticos](#11-ejemplos-prácticos)
+12. [Problemas frecuentes](#12-problemas-frecuentes)
+
+---
+
+## 1. Antes de empezar
+
+### Qué necesitas
+
+- Un navegador actual (Chrome, Edge, Firefox o Safari).
+- El ordenador donde corre Rutia, con **Node.js 20.19+** y **[uv](https://docs.astral.sh/uv/)** instalados. No hace falta internet: el plan, las carreteras y el mapa base están guardados.
+
+### Arrancar Rutia
+
+Abre dos terminales en la carpeta del proyecto.
+
+**Terminal 1 — la API** (el cerebro):
+
+```powershell
+cd backend
+uv sync
+uv run uvicorn app.api:app --host 127.0.0.1 --port 8000
+```
+
+**Terminal 2 — la web**:
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Abre la dirección que muestra la terminal 2 (normalmente <http://127.0.0.1:5173/>). La primera vez el plan tarda unos segundos en calcularse.
+
+> **Mapa en 3D (opcional).** Crea un archivo `.env.local` en la carpeta del proyecto con la línea `VITE_MAPBOX_ACCESS_TOKEN=pk.…` (tu token público de Mapbox) y vuelve a arrancar la terminal 2. Sin token, Rutia usa OpenStreetMap; sin conexión, una base cartográfica local. Nunca compartas ni subas el token.
+
+## 2. La barra superior
+
+![Barra superior y pantalla Plan](img/01-plan.png)
+
+| Elemento | Para qué |
+| --- | --- |
+| **Rutia · IA Delivery SL · Mataró** | Marca y base de salida |
+| **Pestañas** | Plan, Planificador IA, Escenarios, Evaluación, Rutas, Pedidos, Productos, Calidad de datos |
+| **ES / EN / CA** | Idioma de toda la aplicación, también de los textos que calcula el modelo. Se recuerda para la próxima vez |
+| **Hora del plan** | Momento de referencia del plan (11/12/2026 12:00). Todo lo «en ruta», «programado» o «completado» se mide respecto a esta hora |
+
+## 3. Plan: qué sale hoy
+
+La pantalla de inicio. Responde a *qué camión sale, cuándo y con qué*.
+
+1. **Cabecera**: fechas del plan, número de rutas, pedidos, provincias, kilómetros y frescura mínima.
+2. **Registro de salidas**: una fila por camión (con cuántas rutas y conductores lleva), un trazo por ruta. El color dice el estado (violeta lleno: en ruta; contorno: programada; verde: completada), los puntos son las entregas y la línea roja es **ahora**.
+3. **Pasa el puntero o el foco** (tecla Tab) por un trazo para leer destino, salida, regreso y estado; haz clic para abrir la ruta en el mapa.
+4. Más abajo: **entregas de hoy**, **próximas salidas**, **pedidos más cerca del umbral de frescura** y **lo que ahorra el modelo** frente a mandar un camión por pedido.
+
+**Ejemplo.** CAM-07 sale hoy a las 06:00 con la R-07 a Sevilla; vuelve el sábado y el miércoles 16 sale con la R-13 a Madrid y Granada.
+
+## 4. Rutas y navegación
+
+### Ver una ruta
+
+![Ruta R-07 en el mapa con sus paradas](img/02-ruta.jpg)
+
+1. Abre **Rutas** (o haz clic en una ruta del Plan, de un pedido o de la tabla de riesgo).
+2. Elige la ruta en el desplegable de arriba a la izquierda. Puedes escribir para buscar.
+3. La ficha resume camión, conductor, salida, entregas, palets y ocupación; pausas, noches, repostajes, gasóleo (y cuánto es del equipo de frío) y los **kilómetros de vuelta en vacío**.
+4. A la derecha, la lista de **paradas** en orden: base, pausas de 45 min, fin de jornada, repostajes, entregas y regreso. Al elegir una, el mapa vuela hasta ella y la ficha de abajo muestra el gasóleo en el depósito y la conducción que le queda ese día.
+5. Abajo: distancia, duración, horas al volante, coste y frescura mínima de la ruta.
+6. Controles del mapa: acercar, alejar, pantalla completa y vista 3D.
+
+### Simular la navegación
+
+![Navegación giro a giro hacia Carmona](img/03-navegacion.jpg)
+
+1. En la ruta, pulsa **Navegar**. Se abre la navegación hacia la primera entrega (cámbiala en el desplegable).
+2. Pulsa **Iniciar simulación** y elige la velocidad (1×, 60× o 600×).
+3. El camión avanza con **indicaciones giro a giro**, se detiene en cada pausa, noche y repostaje del plan y el reloj **Al volante** llega a la entrega con el tiempo exacto del plan.
+4. La flecha ← vuelve a la ruta.
+
+## 5. Pedidos y productos
+
+![Lista de pedidos](img/04-pedidos.png)
+
+1. **Pedidos**: busca por cliente, destino o código (P-0002), filtra por estado, provincia o ruta, y ordena por cualquier columna.
+2. Abre un pedido para ver sus líneas, **cuándo empieza y acaba de fabricarse**, en qué ruta va, cuándo llega, con cuánta vida útil y si se entrega a la ida o a la vuelta.
+3. **Caducidad según el enunciado**: la fecha en que caducaría con la fórmula literal (pedido + fabricación + caducidad) y cuántos días antes de estar fabricado. La nota de debajo explica por qué Rutia fabrica cada producto justo antes de salir.
+
+![Ficha del pedido P-0002](img/19-pedido.png)
+
+**Ejemplo.** P-0002 (Carmona) se pidió el 25/11: con la fórmula literal caducaría el 8/12, 3 días antes de estar fabricado. Rutia lo fabrica del 26/11 al 11/12, sale ese día a las 06:00 y llega el 12/12 a las 09:28 con el 84 % de vida útil.
+
+![Catálogo de productos](img/05-productos.png)
+
+4. **Productos**: los 10.000 productos con su precio, tiempo de fabricación y vida útil. Los que tardan en fabricarse tanto o más de lo que duran están marcados. La ficha muestra los lotes de fabricación y los pedidos que lo llevan.
+
+## 6. Planificador IA
+
+![Planificador IA: cómo decide el modelo](img/06-planificador.png)
+
+Explica **cómo decide el modelo** y deja probar alternativas. De arriba abajo:
+
+| Sección | Qué cuenta |
+| --- | --- |
+| Cómo decide el modelo | Los pasos: fabricación sincronizada, matriz de carreteras, ahorros, búsqueda local, simulación y cuadrante |
+| Coste en cada fase | Un viaje por pedido (166.527 €) → Clarke-Wright (68.623 €) → búsqueda local (67.511 €) |
+| Carga y vueltas | Ocupación de cada camión y kilómetros en vacío |
+| Normas | Las 11 normas del plan (conducción, descansos, trabajo, gasóleo, vida útil y carga) con el **peor caso medido** frente a su límite |
+| Cuadrante de conductores | Quién conduce cada ruta, descansos diarios y semanales |
+| Flota mínima e inversión | Cuántos camiones propios hacen falta |
+| Riesgo del plan | Qué pasa con retrasos |
+| Probar un escenario | Simulador *what-if* |
+| Supuestos del plan | Todos los valores que la BBDD no trae |
+
+### Flota mínima e inversión
+
+![Flota mínima para entregar en 7 días](img/08-flota.png)
+
+1. Elige el **plazo objetivo**: días como máximo desde que un pedido está fabricado hasta que llega (3, 5, 7, 10 o 14).
+2. Lee la **flota mínima**, los conductores, la **inversión** (170.000 € por camión), el plazo con esa flota, la flota con la que ninguna ruta espera y cómo queda el plan actual.
+3. La curva enseña el plazo del peor pedido con cada número de camiones; el círculo es la flota actual y el punto grande, la mínima. **Ver los datos en una tabla** abre todos los valores.
+
+### Riesgo del plan
+
+![Riesgo del plan con 300 simulaciones](img/09-riesgo.png)
+
+El plan se calcula con tiempos medios. Aquí se repite **300 veces** con atascos, incidencias y descargas lentas al azar:
+
+- **Coste esperado** y el **intervalo del 90 %** (franja gris del histograma); la línea es el coste del plan.
+- **Alguna entrega bajo 2/3**: en qué porcentaje de simulaciones algo llegaría poco fresco (hoy, 0 %).
+- **Rutas más expuestas**: probabilidad de una noche extra, retraso medio y en el peor 5 %. Haz clic en una ruta para verla en el mapa.
+
+### Probar un escenario
+
+![Escenario con los supuestos literales del enunciado](img/07-escenario-literal.png)
+
+1. Cambia cualquier valor: camiones, conductores, palets por camión, unidades por palet, frescura mínima, precio del gasóleo, consumos, equipo de frío o coste del conductor. Usa los botones − / + o escribe; cada campo enseña su rango.
+2. Para usar **los supuestos literales del enunciado**, activa el interruptor y fija el **coste por km** y la **velocidad media**: el coste pasa a ser kilómetros × €/km y cada tramo dura distancia / velocidad.
+3. Pulsa **Calcular escenario**. La tabla compara el plan actual con el escenario: rutas, distancia, coste, CO₂, horas, noches, vacío, repostajes, normas, ocupación y frescura.
+4. **Restablecer** vuelve a los valores del plan.
+
+Si con esos valores algún pedido no puede cumplir una norma ni yendo solo (por ejemplo, con frescura mínima del 95 % un gazpacho de 10 días de vida no llega a Andalucía), Rutia calcula el mejor plan posible, avisa de cuántas rutas no cumplen y la fila **Normas** baja (10 de 11). Con 95 %: 111 rutas, 153.044 € y frescura mínima del 82 %.
+
+## 7. Escenarios: generar e importar
+
+Sirve para planificar **otros lotes de pedidos**: los de entrenamiento que describe el enunciado o pedidos reales en un CSV. El informe es el mismo en los dos casos.
+
+### Generar un escenario de entrenamiento
+
+![Formulario para generar un escenario](img/10-escenarios-generar.png)
+
+1. Pestaña **Generar escenario de entrenamiento**.
+2. **Pedidos del escenario**: número de pedidos (500), líneas por pedido (100), unidades máximas por línea (500), destinos de la BBDD además de las capitales (100), semilla (la misma semilla da siempre el mismo escenario) y si se reparte también en **Portugal y Andorra** (18 capitales de distrito y Andorra la Vella).
+3. **Flota y supuestos**: plazo objetivo, camiones, conductores y, si quieres, los supuestos literales.
+4. Pulsa **Planificar escenario**. Con 500 pedidos tarda unos 9 s.
+
+![Informe del escenario de 500 pedidos](img/11-escenario-informe.png)
+
+5. Lee el informe:
+   - **Datos**: pedidos, líneas, unidades, palets, destinos (y cuántas capitales), importe de venta.
+   - **Plan**: rutas, ocupación, distancia, coste y ahorro frente a un viaje por pedido, CO₂, frescura, entregas bajo el umbral y calendario.
+   - **Mapa** con los destinos por país y las rutas. En los escenarios las distancias son estimadas (línea recta × 1,3) y lo dice debajo.
+   - **Coste en cada fase**, **reparto por país**, **normas**, **flota mínima** y **tiempo de cálculo** de cada fase.
+
+![Normas y flota mínima del escenario](img/12-escenario-flota.png)
+
+### Importar un escenario real
+
+1. Pestaña **Importar escenario real**.
+2. Pulsa **Descargar plantilla**: un CSV con pedidos de ejemplo, incluidos destinos en Porto y Andorra la Vella.
+3. Rellena una fila por línea de pedido. Columnas: `id_pedido`, `fecha_pedido`, `id_cliente`, `id_producto`, `cantidad` (1 a 500) y el destino, de una de estas dos formas:
+   - `id_destino`: un destino de la BBDD, o
+   - `nombre_destino`, `pais`, `latitud` y `longitud`: un destino nuevo en España, Portugal o Andorra.
+   Separador `;` o `,`. Todas las líneas de un pedido deben ir al mismo destino.
+4. Arrastra el archivo a la zona punteada o pulsa para elegirlo; Rutia dice cuántas líneas ha leído.
+5. Pulsa **Planificar escenario**.
+
+Si alguna fila está mal, **no se planifica nada** y aparece una tabla con la fila, el campo y el motivo:
+
+![Errores al importar un CSV](img/13-importar-errores.png)
+
+Corrige esas filas en el CSV y vuelve a importarlo. Motivos posibles: cantidad fuera de 1–500, producto que no está en el catálogo, destino desconocido, coordenadas fuera de España, Portugal y Andorra, pedido con dos destinos, fecha no válida, archivo vacío o con más de 1.000 pedidos.
+
+## 8. Evaluación del modelo
+
+![Evaluación: veredicto y ranking](img/14-evaluacion.png)
+
+Responde a *¿el modelo es bueno o solo lo parece?* La primera vez se calcula (alrededor de un minuto, con barra de progreso); después se abre al instante.
+
+| Sección | Qué enseña |
+| --- | --- |
+| Veredicto | Resumen en una frase |
+| Cómo se ha medido | 30 escenarios de 40 pedidos, 6 métodos, mismas reglas |
+| Sobrecoste en cada escenario | Distribución del coste de cada método frente al mejor |
+| Ranking de Friedman | Rango medio y diferencia crítica de Nemenyi |
+| Cuánto ahorra Rutia | Ahorro frente a cada método con su intervalo de confianza |
+| Pruebas de significación | Wilcoxon con corrección de Holm, tamaño del efecto |
+| El plan real con cada método | Los 133 pedidos resueltos por los 6 métodos |
+| ¿Y si cambian los supuestos? | Sensibilidad ±20 % de cada supuesto |
+| Prueba de estrés | 2.000 iteraciones desde soluciones peores |
+| Aprendizaje | Qué ha aprendido el modelo |
+| Lo que esta evaluación no demuestra | Límites honestos |
+
+Cada gráfico tiene **Ver los datos en una tabla** para leer los números exactos.
+
+### Aprendizaje a partir de la experiencia
+
+![Rejilla de aprendizaje λ y μ](img/16-aprendizaje.png)
+
+La rejilla enseña el coste medio con cada pareja de pesos (λ, μ) frente al algoritmo clásico (0,00 %): violeta, más barato; ocre, más caro. La celda marcada es la que usa el plan. Encima: mejora en entrenamiento, en escenarios reservados, su significación y el efecto en el plan real.
+
+Para que el modelo vuelva a aprender con más escenarios (quien administra Rutia):
+
+```powershell
+cd backend
+uv run python scripts/aprender.py
+```
+
+Tarda alrededor de un minuto; al reiniciar la API, el plan usa lo aprendido.
+
+## 9. Calidad de datos
+
+![Calidad de datos](img/15-calidad.png)
+
+Qué estaba mal en la base de datos y qué ha hecho Rutia: los 16 destinos que caían fuera de su provincia y dónde se han recolocado (en el mapa, con la posición original y la nueva), los CIF y códigos postales inválidos (marcados, no borrados), las líneas duplicadas (sumadas sin perder unidades) y cómo se ha comprobado.
+
+## 10. En el móvil y con teclado
+
+<p>
+  <img src="img/17-movil-plan.png" alt="Plan en un móvil" width="260">
+  <img src="img/18-movil-escenarios.png" alt="Escenarios en un móvil" width="260">
+</p>
+
+- En pantallas estrechas las pestañas pasan a una fila desplazable y las tablas se convierten en fichas.
+- **Teclado**: Tab y Mayús+Tab recorren todo; Intro o Espacio activan; en los desplegables, las flechas eligen y escribir una letra salta a la opción. El primer Tab ofrece **Saltar al contenido**.
+- Con **reducir movimiento** activado en el sistema operativo, las animaciones se desactivan.
+- Todos los gráficos tienen texto alternativo y su tabla de datos.
+
+## 11. Ejemplos prácticos
+
+### ¿Cuánto hay que invertir para entregar en 5 días en lugar de 7?
+
+1. **Planificador IA → Flota mínima e inversión**.
+2. Elige **5 días**: 25 camiones, 35 conductores, **4,25 M€**.
+3. Elige **7 días**: 16 camiones, 23 conductores, **2,72 M€**.
+
+| Plazo objetivo | Camiones | Conductores | Inversión | Plazo real del peor pedido |
+| --- | --- | --- | --- | --- |
+| 3 días | 35 | 49 | 5,95 M€ | 2,7 días |
+| 5 días | 25 | 35 | 4,25 M€ | 4,3 días |
+| **7 días** | **16** | **23** | **2,72 M€** | **6,7 días** |
+| 10 días | 12 | 17 | 2,04 M€ | 9,5 días |
+| 14 días | 9 | 13 | 1,53 M€ | 13,5 días |
+
+Bajar de 7 a 5 días cuesta 1,53 M€ más.
+
+### ¿Qué pasa si el gasóleo sube un 20 %?
+
+1. **Planificador IA → Probar un escenario**.
+2. Precio del gasóleo: **1,74** €/L. **Calcular escenario**.
+3. El coste pasa de 67.511 € a **73.893 €** (+9,5 %) con las mismas 45 rutas. Lo mismo aparece en **Evaluación → ¿Y si cambian los supuestos?**
+
+### ¿Cómo queda el plan con los supuestos literales del enunciado?
+
+1. **Probar un escenario** → activa **Supuestos literales del enunciado**.
+2. Coste por km **1,10 €**, velocidad media **70 km/h**. **Calcular escenario**.
+3. Resultado: 45 rutas, **74.564 €**, frescura mínima 70 %, ninguna entrega bajo el umbral y 11 de 11 normas.
+
+### El escenario del enunciado: 500 pedidos de 100 líneas en España, Portugal y Andorra
+
+1. **Escenarios → Generar** con los valores por defecto (500 · 100 · 500 · semilla 2026 · Portugal y Andorra).
+2. **Planificar escenario**.
+3. Resultado: 49.903 líneas, 159 destinos (66 capitales), **172 rutas**, 271.281 € (−62,2 %), frescura mínima 70,4 %, 0 entregas bajo el umbral; para entregar en 7 días harían falta **70 camiones (11,9 M€)**.
+
+### Preparar la campaña de Navidad con pedidos previstos
+
+1. Exporta los pedidos previstos al formato de la plantilla (por ejemplo, desde una hoja de cálculo guardada como CSV).
+2. **Escenarios → Importar** y sube el archivo.
+3. Si salen errores, corrige las filas indicadas y vuelve a subirlo.
+4. Lee la flota mínima del escenario y compárala con la actual.
+
+## 12. Problemas frecuentes
+
+| Síntoma | Causa | Qué hacer |
+| --- | --- | --- |
+| «No se ha podido cargar…» con botón **Reintentar** | La API no está arrancada | Arranca la terminal 1 y pulsa Reintentar |
+| El mapa sale sin relieve 3D | No hay token de Mapbox | Es normal; añade el token si quieres el 3D (§1) |
+| El mapa sale sin calles | No hay conexión | Es la base local; el plan funciona igual |
+| Evaluación muestra una barra de progreso | Se está calculando la primera vez | Espera alrededor de un minuto |
+| «N rutas no cumplen la frescura mínima ni yendo directas» | La frescura pedida es más alta de lo que permite la vida útil de algún producto | Baja la frescura mínima |
+| «Con esta plantilla el cuadrante no cabe en un año» | Muy pocos camiones o conductores para tantas rutas | Añade camiones o conductores |
+| Al importar: «Elige un archivo CSV» | El archivo no es CSV o está vacío | Guárdalo como CSV (separado por `;` o `,`) |
+| Al importar: tabla de errores | Filas inválidas | Corrige las filas indicadas (la fila 1 es la cabecera) |
+| El escenario tarda | 1.000 pedidos tardan ~40 s | Espera; con 500, ~9 s |
+
+¿Dudas sobre un término? Consulta el glosario en [CONTEXTO.md](../CONTEXTO.md#15-glosario).

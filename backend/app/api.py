@@ -9,11 +9,12 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import config, data
+from . import config, data, escenarios
 from .config import PlanParams
 from .i18n import Idioma, frase, idioma_de, traducir
 from .service import Motor, iso
@@ -42,10 +43,18 @@ async def _error_http(request: Request, exc: StarletteHTTPException):
 
 @app.middleware("http")
 async def _vary_idioma(request: Request, call_next):
-    """La respuesta depende de Accept-Language: que ninguna caché intermedia mezcle idiomas."""
+    """La respuesta depende de Accept-Language: que ninguna caché intermedia mezcle idiomas.
+
+    También añade cabeceras de seguridad básicas: el navegador no adivina tipos de contenido, la
+    web no se puede incrustar en otra página y no se filtra la dirección al salir a otro sitio.
+    """
     response = await call_next(request)
     if request.url.path.startswith("/api"):
         response.headers.append("Vary", "Accept-Language")
+        response.headers.setdefault("Cache-Control", "no-store")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     return response
 
 
@@ -201,11 +210,19 @@ def pedido(pid: str) -> dict:
     lineas["caduca"] = lineas["caducidad_dias"].map(lambda d: iso(salida + timedelta(days=int(d))))
     cols = ["numero_linea", "id_producto", "producto", "categoria", "cantidad", "precio_venta", "importe",
             "fabricacion_dias", "caducidad_dias", "inicio_fabricacion", "caduca", "n_lineas_origen"]
+    # Lectura literal del enunciado (RF-01b): se fabrica desde el día siguiente al pedido y cada producto caduca
+    # «fabricación + caducidad» días después; el pedido no está completo hasta que acaba el producto más lento.
+    inicio_literal = datetime.fromisoformat(str(row["fecha_pedido"])) + timedelta(days=1)
+    listo_dias = int(lineas["fabricacion_dias"].max())
+    caduca_dias = int((lineas["fabricacion_dias"] + lineas["caducidad_dias"]).min())
+    literal = {"listo": iso(inicio_literal + timedelta(days=listo_dias)),
+               "caduca": iso(inicio_literal + timedelta(days=caduca_dias)),
+               "margenDias": caduca_dias - listo_dias}
     categorias = (lineas.groupby("categoria")
                   .agg(unidades=("cantidad", "sum"), lineas=("cantidad", "size"),
                        fabricacion_dias=("fabricacion_dias", "max"), caducidad_dias=("caducidad_dias", "min"))
                   .reset_index().sort_values("unidades", ascending=False))
-    return {**row, "entregas": motor_.plan()["porPedido"][id_pedido],
+    return {**row, "entregas": motor_.plan()["porPedido"][id_pedido], "caducidadLiteral": literal,
             "lineasDetalle": lineas[cols].to_dict("records"), "categorias": categorias.to_dict("records")}
 
 
@@ -327,6 +344,9 @@ class Simulacion(BaseModel):
     consumo_lleno_l_100km: float | None = Field(None, ge=10, le=60)
     frio_l_h: float | None = Field(None, ge=0, le=8)
     coste_conductor_h: float | None = Field(None, ge=5, le=80)
+    # Supuestos literales del enunciado: coste por km y velocidad media constantes.
+    coste_km: float | None = Field(None, ge=0.2, le=5)
+    velocidad_kmh: float | None = Field(None, ge=40, le=90)
 
 
 def _ficha(plan: dict) -> dict:
@@ -418,6 +438,84 @@ def simular(body: Simulacion, idioma: Idioma) -> dict:
     return traducir({**_ficha(plan), "actual": _ficha(motor_.plan(base)),
                      "rutas": [{k: v for k, v in motor_._sin_privados(r).items() if k != "entregas"}
                                for r in plan["rutas"]]}, idioma)
+
+
+# -------------------------------------------------- flota mínima e incertidumbre
+@app.get("/api/flota")
+def flota_minima(objetivo: float = Query(7.0, ge=1, le=120)) -> dict:
+    """Flota mínima e inversión: plazo de entrega según el número de camiones propios."""
+    return m().analisis_flota(objetivo)
+
+
+@app.get("/api/incertidumbre")
+def incertidumbre_plan() -> dict:
+    """Riesgo del plan con tiempos de carretera y descarga inciertos (Monte Carlo)."""
+    return m().riesgo()
+
+
+@app.get("/api/aprendizaje")
+def aprendizaje_modelo() -> dict:
+    """Lo que el modelo ha aprendido de escenarios ya resueltos (λ y μ de los ahorros)."""
+    datos = m().informe_aprendizaje()
+    if datos is None:
+        raise HTTPException(404, "Aún no hay nada aprendido: ejecuta scripts/aprender.py")
+    return datos
+
+
+# ------------------------------------------------------------------ escenarios
+class ParametrosEscenario(BaseModel):
+    flota: int = Field(10, ge=1, le=300)
+    conductores: int = Field(14, ge=1, le=500)
+    objetivo_dias: float = Field(7.0, ge=1, le=120)
+    coste_km: float | None = Field(None, ge=0.2, le=5)
+    velocidad_kmh: float | None = Field(None, ge=40, le=90)
+
+    def plan_params(self) -> PlanParams:
+        return PlanParams().with_updates(flota=self.flota, conductores=max(self.conductores, self.flota),
+                                         coste_km=self.coste_km, velocidad_kmh=self.velocidad_kmh)
+
+
+class GenerarEscenario(ParametrosEscenario):
+    pedidos: int = Field(500, ge=10, le=escenarios.MAX_PEDIDOS)
+    lineas_media: int = Field(100, ge=1, le=escenarios.MAX_LINEAS)
+    max_unidades: int = Field(500, ge=1, le=500)
+    extranjeros: bool = True
+    destinos_extra: int = Field(100, ge=0, le=1500)
+    semilla: int = Field(2026, ge=0, le=1_000_000)
+
+
+class ImportarEscenario(ParametrosEscenario):
+    filas: list[dict] = Field(..., min_length=1, max_length=150_000)
+
+
+@app.post("/api/escenarios/generar")
+def escenario_generar(body: GenerarEscenario, idioma: Idioma) -> dict:
+    """Escenario de entrenamiento a la escala del enunciado (por defecto 500 pedidos × 100 líneas)."""
+    pet = escenarios.Peticion(pedidos=body.pedidos, lineas_media=body.lineas_media, max_unidades=body.max_unidades,
+                              extranjeros=body.extranjeros, destinos_extra=body.destinos_extra, semilla=body.semilla)
+    try:
+        return traducir(m().escenario_generado(pet, body.plan_params(), body.objetivo_dias), idioma)
+    except RuntimeError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@app.post("/api/escenarios/importar")
+def escenario_importar(body: ImportarEscenario, idioma: Idioma) -> dict:
+    """Escenario real: líneas de pedido leídas de un CSV (ver /api/escenarios/plantilla)."""
+    try:
+        return traducir(m().escenario_importado(body.filas, body.plan_params(), body.objetivo_dias), idioma)
+    except ValueError as error:
+        errores = error.args[0] if error.args and isinstance(error.args[0], list) else [{"motivo": str(error)}]
+        raise HTTPException(422, {"errores": errores}) from error
+    except RuntimeError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@app.get("/api/escenarios/plantilla", response_class=PlainTextResponse)
+def escenario_plantilla() -> PlainTextResponse:
+    """CSV de ejemplo (separado por punto y coma) con pedidos reales y destinos en Portugal y Andorra."""
+    return PlainTextResponse(m().plantilla_csv(), media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": 'attachment; filename="rutia-escenario.csv"'})
 
 
 # ------------------------------------------------------------ web compilada
