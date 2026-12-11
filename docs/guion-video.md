@@ -28,9 +28,9 @@ Consejo: grabar cada escena por separado y montarlas; si algo tarda (el escenari
 | 6 | ¿Y si…? | UC-06, UC-07 | RF-10, RF-13 | 0:50 |
 | 7 | Flota mínima y riesgo | UC-08, UC-09 | RF-12, RF-15 | 0:50 |
 | 8 | El escenario del enunciado | UC-10, UC-11 | RF-04, RF-05 | 1:10 |
-| 9 | ¿Es bueno el modelo? | UC-12, UC-13 | RF-14, RF-16 | 0:50 |
+| 9 | ¿Es bueno el modelo? | UC-16, UC-13, UC-12 | RF-23, RF-16, RF-14 | 1:00 |
 | 10 | Calidad, idiomas y cierre | UC-14, UC-15 | RF-21, RF-22 | 0:40 |
-| | **Total** | | | **≈ 7:50** |
+| | **Total** | | | **≈ 8:00** |
 
 ---
 
@@ -88,10 +88,12 @@ Consejo: grabar cada escena por separado y montarlas; si algo tarda (el escenari
 >
 > Y para pedidos reales, se importa un CSV. Si alguna fila está mal, Rutia no planifica nada y dice qué fila, qué campo y por qué. Con la plantilla correcta, planifica al momento, Portugal y Andorra incluidos.
 
-## 9. ¿Es bueno el modelo? · 0:50
+## 9. ¿Es bueno el modelo? · 1:00
 
-**Acciones**: Evaluación → Veredicto, Ranking de Friedman, Cuánto ahorra Rutia. Bajar a Aprendizaje.
+**Acciones**: Rutas → R-41 → **Comparar** → Navegador tipo Google Maps. Luego Evaluación → Veredicto, Ranking de Friedman, Cuánto ahorra Rutia. Bajar a Aprendizaje.
 
+> ¿Y si las ordenara Google Maps? Un navegador pone las mismas paradas en el orden más rápido: en la R-41, al revés. Mismos kilómetros, pero 53 euros más y la entrega menos fresca baja del 94 al 86 %, porque no ve la carga ni el frío. En todo el plan cambiaría 30 de las 45 rutas y costaría 354 euros más.
+>
 > ¿Es bueno o solo lo parece? Lo comparamos con cinco métodos en 30 escenarios con las mismas reglas. Rutia es el mejor en 26, con un rango medio de 1,17, y la diferencia es significativa frente a todos: un 1,8 % mejor que Clarke-Wright y un 6,5 % mejor que LNS.
 >
 > Además aprende: ajusta los pesos de su fórmula de ahorros con escenarios ya resueltos. Mejora un 0,75 % en entrenamiento; en escenarios reservados todavía no es significativo, y la web lo dice.

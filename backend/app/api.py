@@ -139,6 +139,15 @@ def ruta(rid: str, idioma: Idioma) -> dict:
     return traducir(detail, idioma)
 
 
+@app.get("/api/rutas/{rid}/comparar")
+def ruta_comparar(rid: str) -> dict:
+    """La ruta frente al orden de un navegador (tipo Google Maps) y frente a un camión por pedido."""
+    resultado = m().comparacion(rid.upper())
+    if resultado is None:
+        raise HTTPException(404, f"No existe la ruta {rid}")
+    return resultado
+
+
 @app.get("/api/red")
 def red() -> dict:
     motor_ = m()

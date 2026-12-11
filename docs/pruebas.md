@@ -160,22 +160,24 @@ El aprendizaje se adopta porque mejora en entrenamiento sin empeorar en la prueb
 | `test_rf07_monte_carlo_es_reproducible` | RF-15, RNF-04 | Misma semilla, mismo resultado | Idéntico |
 | `test_rnf_cabeceras_de_seguridad` | RNF-06 | Cabeceras `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Cache-Control: no-store` | Presentes |
 | `test_rnf_limites_de_entrada` | RNF-06 | Un escenario de 5.000 pedidos o una importación vacía se rechazan | 422 |
+| `test_rf_mapa_comparar_con_un_navegador_y_sin_planificar` | RF-23 | Las tres opciones visitan las mismas paradas; sin planificar usa un camión por parada; Rutia cuesta menos que sin planificar y no más que el navegador si este cumple las normas; totales del plan; ruta inexistente → 404 | Plan: 67.511 € · 67.865 € · 166.527 € |
+| `test_orden_navegador_minimiza_solo_el_tiempo` | RF-23 | Con una matriz aleatoria, el orden del navegador es el de menor tiempo entre todas las permutaciones | Exacto |
 
 ### Resultado de la última ejecución
 
 ```
 RUTIA_OSRM=0 uv run pytest -v
-52 passed, 1 warning in 19.31s
+54 passed, 1 warning in 17.03s
 ```
 
 | Fichero | Tests | Resultado |
 | --- | ---: | --- |
 | `test_backend.py` | 29 | 29 correctos |
 | `test_i18n.py` | 9 | 9 correctos |
-| `test_requisitos.py` | 14 | 14 correctos |
-| **Total** | **52** | **52 correctos, 0 fallos** |
+| `test_requisitos.py` | 16 | 16 correctos |
+| **Total** | **54** | **54 correctos, 0 fallos** |
 
-El aviso es de una librería (deprecación interna), no del código de Rutia. Los tests más lentos: 500 × 100 (9,0 s) y calidad + modelo (2,4 s). Salida completa en [pruebas-salida.txt](pruebas-salida.txt).
+El aviso es de una librería (deprecación interna), no del código de Rutia. Los tests más lentos: 500 × 100 (8,4 s) y calidad + modelo (1,8 s). Salida completa en [pruebas-salida.txt](pruebas-salida.txt).
 
 ## 6. Pruebas de aceptación
 
@@ -191,6 +193,7 @@ Hechas a mano en la aplicación real (API + web con los datos de la BBDD), con u
 | A6 | UC-08/09 Flota y riesgo | Flota → 3, 5, 7, 10 y 14 días; Riesgo | 7 días: 16 camiones, 23 conductores, 2,72 M€; riesgo +2,9 % | 3 d: 35 · 5 d: 25 · 7 d: 16 · 10 d: 12 · 14 d: 9 camiones; riesgo 69.468 € | ✅ |
 | A7 | UC-10 Escenario del enunciado | Escenarios → Generar (500 · 100 · 500 · Portugal y Andorra) | Escenario planificado en menos de 30 s con las 66 capitales | 8,5 s; 49.903 líneas; 159 destinos (66 capitales); 172 rutas; −62,2 %; flota mínima 70 | ✅ |
 | A8 | UC-11 Importar pedidos reales | CSV con 3 filas malas; luego la plantilla | Tabla de errores con fila, campo y motivo; después, plan del CSV | 3 errores (cantidad, coordenadas, producto); plantilla: 5 pedidos, 1 ruta, 2 capitales | ✅ |
+| A10 | UC-16 Comparar con un navegador | Rutas → R-41 → Comparar → Navegador; luego Sin planificar; ES/EN/CA; 375 px; sin token de Mapbox | Trazado y orden del navegador sobre el mapa; tabla y frase; enlaces a Google Maps; plan completo | Navegador: orden inverso, 880 km, +53 €, frescura 86 % (Rutia 94 %); sin planificar: 3 camiones, 2.269 €; plan: 30 de 45 rutas distintas, +354 €; igual en Leaflet y en el móvil | ✅ |
 | A9 | UC-13/15 Evaluación, idiomas y móvil | Evaluación; ES/EN/CA; ancho 390 px | Evaluación y rejilla de aprendizaje; textos traducidos; sin desplazamiento horizontal | Como se esperaba; la ficha del pedido sale en los 3 idiomas; 0 px de desbordamiento | ✅ |
 
 En todas, la consola del navegador queda sin errores (solo el aviso informativo de React DevTools y el 422 esperado de la importación con errores).
@@ -217,6 +220,8 @@ Durante las pruebas de esta entrega aparecieron estos defectos; todos están cor
 | Euros sin separador de miles («7053 €» junto a «2.142 km») | Revisión visual del simulador | `useGrouping: true` en `format.ts` | A5 |
 | Un CSV importado con Porto y Andorra la Vella decía «0 capitales» | Aceptación A8 | Las capitales se reconocen por su nombre, sin tildes ni mayúsculas | `test_rf03_importar_un_escenario_real_desde_csv` |
 | La documentación daba −8 días de margen con la fórmula literal | Cálculo por línea en lugar de por extremos | Margen exacto por producto (−7 a −3 días), visible en la ficha del pedido | `test_rf01_…` |
+| El panel Comparar tenía 20 px de hueco arriba | Prueba A10 en el móvil | La clase `.compare` ya existía en el Plan; se renombra a `.route-compare` | A10 |
+| En el móvil, al cerrar Comparar desaparecía la alternativa (el panel tapaba el mapa) | Prueba A10 a 375 px | La alternativa elegida sigue dibujada al cerrar y el título la nombra | A10 |
 | Capturas de secciones largas salían cortadas | Revisión de las capturas | No era un fallo de la web (sección más alta que la ventana); capturas rehechas | — |
 
 ## 9. Cómo repetir las pruebas

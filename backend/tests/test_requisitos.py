@@ -198,3 +198,46 @@ def test_rnf_cabeceras_de_seguridad(client):
 def test_rnf_limites_de_entrada(client):
     assert client.post("/api/escenarios/generar", json={"pedidos": 5000}).status_code == 422
     assert client.post("/api/escenarios/importar", json={"filas": []}).status_code == 422
+
+
+# ------------------------------------------------------- comparación en el mapa
+def test_rf_mapa_comparar_con_un_navegador_y_sin_planificar(client):
+    """Cada ruta se compara con el orden de un navegador (tipo Google Maps) y con un camión por pedido."""
+    plan = client.get("/api/rutas").json()
+    rid = max(plan, key=lambda r: len(r["entregas"]))["id"]
+    d = client.get(f"/api/rutas/{rid}/comparar").json()
+    rutia, nav, directo = (d["opciones"][k] for k in ("rutia", "navegador", "directo"))
+    assert {p["pedido"] for p in nav["paradas"]} == {p["pedido"] for p in rutia["paradas"]}
+    assert directo["camiones"] == len(rutia["paradas"]) and rutia["camiones"] == nav["camiones"] == 1
+    assert rutia["coste"] < directo["coste"]
+    if nav["factible"]:  # con pocas paradas Rutia prueba todos los órdenes: nunca pierde en coste
+        assert rutia["coste"] <= nav["coste"] + 0.01
+    assert len(directo["lineas"]) == directo["camiones"] and rutia["lineas"] == []
+    assert d["mismoOrden"] == ([p["pedido"] for p in nav["paradas"]] == [p["pedido"] for p in rutia["paradas"]])
+
+    total = d["plan"]
+    assert total["rutas"] == len(plan) and 0 < total["rutasDistintas"] <= len(plan)
+    assert total["rutia"]["coste"] < total["navegador"]["coste"] < total["directo"]["coste"]
+    assert total["directo"]["camiones"] == sum(len(r["entregas"]) for r in plan)
+    assert client.get("/api/rutas/R-99/comparar").status_code == 404
+
+
+def test_orden_navegador_minimiza_solo_el_tiempo():
+    """El orden del navegador es el de menos tiempo de viaje, aunque cueste más o llegue menos fresco."""
+    from app import comparar
+    ds = data.load()
+    destinos = sorted(int(x) for x in ds.pedidos["id_destino"].unique())
+    nodo = {d: i + 1 for i, d in enumerate(destinos)}
+    p = PlanParams()
+    envios = planner.preparar_envios(ds.pedidos, nodo, p)[:4]
+    n = len(destinos) + 1
+    rng = np.random.default_rng(3)
+    dur = rng.uniform(3600, 7200, (n, n))
+    np.fill_diagonal(dur, 0)
+    m = planner.Matriz(dur * 25, dur)
+    orden = comparar.orden_navegador(envios, m)
+    tiempo = comparar._tiempo([e.nodo for e in orden], m)
+    import itertools
+    assert all(tiempo <= comparar._tiempo(list(o), m) + 1e-6
+               for o in itertools.permutations(dict.fromkeys(e.nodo for e in envios)))
+    assert sorted(e.id for e in orden) == sorted(e.id for e in envios)

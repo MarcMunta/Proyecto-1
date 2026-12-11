@@ -3,7 +3,10 @@ import 'leaflet/dist/leaflet.css';
 import type { FeatureCollection } from 'geojson';
 import type { Trip } from '../data/trips';
 import land from '../data/land.json';
-import { markerButton, markSelected, vehicleElement, type MapControls, type MapPresentation, type MapProvider } from './markers';
+import {
+  comparisonBadge, comparisonColors, markerButton, markSelected, vehicleElement,
+  type MapControls, type MapPresentation, type MapProvider,
+} from './markers';
 import { idiomaActual, textos } from '../i18n';
 
 const T = textos({
@@ -79,6 +82,9 @@ export function createLocalMap(
   const outline = L.polyline(route, { color: '#ffffff', weight: 8, opacity: 0.97, interactive: false, smoothFactor: 0.6 }).addTo(map);
   const line = L.polyline(route, { color: '#4a2a86', weight: isDriving ? 5.6 : 4.4, opacity: 1, interactive: false, smoothFactor: 0.6 }).addTo(map);
 
+  // Another way to run the same route: dashed over Rutia's line, with its own delivery order.
+  const comparisonLayer = L.layerGroup().addTo(map);
+
   const buttons = new Map<string, HTMLButtonElement>();
   const stopMarkers = L.layerGroup().addTo(map);
   let activeTrip = trip;
@@ -125,6 +131,19 @@ export function createLocalMap(
       addStopMarkers(trip);
       markSelected(buttons, selected === 'end' ? 'start' : selected);
       fit(true);
+    },
+    setComparison: (overlay) => {
+      comparisonLayer.clearLayers();
+      if (!overlay) return;
+      const lines = overlay.lines.map((coords) => coords.map(([lng, lat]) => L.latLng(lat, lng)));
+      L.polyline(lines, { color: '#ffffff', weight: 6, opacity: .85, interactive: false, smoothFactor: 0.6 }).addTo(comparisonLayer);
+      L.polyline(lines, { color: comparisonColors[overlay.kind], weight: 3, dashArray: '8 6', interactive: false, smoothFactor: 0.6 }).addTo(comparisonLayer);
+      for (const { at: [lng, lat], label } of overlay.stops) {
+        L.marker([lat, lng], {
+          icon: L.divIcon({ html: comparisonBadge(overlay, label), className: 'route-map-pin', iconSize: [22, 22], iconAnchor: [-6, 28] }),
+          interactive: false, keyboard: false, zIndexOffset: 600,
+        }).addTo(comparisonLayer);
+      }
     },
     fit: () => { fit(); },
     zoom: (step) => { map.setZoom(map.getZoom() + step * 0.75, { animate: !reducedMotion.matches }); },

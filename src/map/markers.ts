@@ -46,8 +46,27 @@ export function markerButton(stop: Stop, select: (id: string) => void) {
 /** Origen del mapa visible; el texto se traduce al pintarlo. */
 export type MapProvider = 'loading' | 'mapbox' | 'local' | 'osm' | 'none';
 
+/** Otra forma de hacer la misma ruta, dibujada sobre la de Rutia para compararlas. */
+export interface ComparisonOverlay {
+  kind: 'navegador' | 'directo';
+  lines: Coordinate[][];
+  /** Orden de las entregas en esta alternativa, junto al número de Rutia. */
+  stops: { at: Coordinate; label: string }[];
+}
+
+export const comparisonColors = { navegador: '#c2410c', directo: '#1c5a90' } as const;
+
+export function comparisonBadge(overlay: ComparisonOverlay, label: string) {
+  const badge = document.createElement('span');
+  badge.className = `map-compare-badge map-compare-badge--${overlay.kind}`;
+  badge.textContent = label;
+  badge.setAttribute('aria-hidden', 'true');
+  return badge;
+}
+
 export interface MapControls {
   setTrip: (trip: Trip, selected: string) => void;
+  setComparison: (overlay: ComparisonOverlay | null) => void;
   select: (id: string) => void;
   fit: () => void;
   zoom: (step: number) => void;

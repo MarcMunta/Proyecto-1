@@ -260,6 +260,8 @@ Friedman χ² = 136,7 (5 gl, p ≈ 9·10⁻²⁸); diferencia crítica de Nemeny
 
 En el plan real: Rutia 67.511 €, LNS 68.337 €, Clarke-Wright 68.606 €, vecino 71.448 €, barrido 81.673 €, un viaje por pedido 166.527 €.
 
+**Frente a un navegador** (RF-23): la pantalla Rutas compara cada ruta con las mismas paradas en el orden más rápido, como haría Google Maps, simuladas con las mismas normas. En todo el plan, el navegador cambia el orden en 30 de las 45 rutas: hace 96 km menos, pero gasta 233 L más de gasóleo y cuesta 354 € más (67.865 € frente a 67.511 €): ordenar solo por tiempo no ve que el camión gasta más con más palets a bordo ni las horas del equipo de frío. No se usa la API de Google (clave, facturación y condiciones que impiden mostrarla sobre otro mapa); el enlace «Abrir en Google Maps» abre la ruta en Google.
+
 **Sensibilidad (±20 %)**: el coste depende sobre todo del precio del gasóleo (60.891–73.893 €) y del coste del conductor (62.419–71.804 €); la capacidad del camión es la única que cambia el número de rutas (57 con 26 palets, 44 con 40); la frescura mínima no cambia nada en ese rango (no es la restricción que manda). **Estrés**: 2.000 iteraciones desde soluciones peores no bajan del coste de Rutia.
 
 ## 5. Evaluación
@@ -312,7 +314,7 @@ Monolito modular: una API FastAPI y una web estática. En la demo, en el portát
 | Calidad del plan | La pantalla Evaluación se recalcula sola si cambian los parámetros |
 | Mejora del modelo | `uv run python scripts/aprender.py` con más escenarios; informe en Evaluación → Aprendizaje |
 | Rendimiento | `uv run python scripts/rendimiento.py` (ver [rendimiento.md](rendimiento.md)) |
-| Regresiones | 52 pruebas automáticas (`uv run pytest`) y `npm run build` |
+| Regresiones | 54 pruebas automáticas (`uv run pytest`) y `npm run build` |
 | Datos nuevos | `scripts/build_data.py` regenera municipios, destinos corregidos y trazados |
 
 ### 6.3 Informe final y presentación
@@ -336,7 +338,7 @@ Este documento, el [manual de usuario](manual-usuario.md) y el [vídeo](guion-vi
 | 5. Interfaz amigable | Introducir datos, ver progreso, justificar | Web de 8 pantallas en 3 idiomas: formularios de escenarios e importación CSV, progreso de la evaluación, pasos del modelo, normas con su peor caso (manual) |
 | 6. Procesamiento y optimización | Volumen, tiempo, escalabilidad | 133 pedidos en 0,27 s; 500 × 100 en ~9 s; 1.000 pedidos en 42 s ([rendimiento.md](rendimiento.md)) |
 | 7. Adaptación y flexibilidad | Modularidad, generalización | Un módulo por responsabilidad; el mismo modelo sirve a la BBDD, a escenarios generados con Portugal y Andorra y a CSV importados; modo literal |
-| 8. Evaluación y validación | Métricas, comparación, mejora continua | 6 métodos, tests estadísticos, sensibilidad, estrés, 52 pruebas automáticas, reentrenamiento (§4.7) |
+| 8. Evaluación y validación | Métricas, comparación, mejora continua | 6 métodos, comparación por ruta con un navegador, tests estadísticos, sensibilidad, estrés, 54 pruebas automáticas, reentrenamiento (§4.7) |
 | 9. Incertidumbre | Lógica difusa, bayesiana o aproximación | Monte Carlo con 300 simulaciones por ruta (§4.6) |
 | 10. Seguridad y privacidad | Protección de datos, RGPD | [seguridad-privacidad.md](seguridad-privacidad.md) |
 

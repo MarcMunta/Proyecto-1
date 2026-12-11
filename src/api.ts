@@ -114,6 +114,41 @@ export interface RutaDetalle extends RutaResumen {
   tramos: { steps: Paso[] }[];
 }
 
+/** Rutia, el orden de un navegador (tipo Google Maps) y un camión por pedido, con el mismo simulador. */
+export type MetodoComparado = 'rutia' | 'navegador' | 'directo';
+
+export interface TotalesComparados {
+  camiones: number;
+  km: number;
+  horas: number;
+  horasConduccion: number;
+  litros: number;
+  coste: number;
+  frescuraMin: number;
+  frescuraMedia: number;
+  pausas: number;
+  noches: number;
+  /** Todas las entregas llegan con la frescura mínima exigida. */
+  factible: boolean;
+}
+
+export interface OpcionComparada extends TotalesComparados {
+  /** Entregas en el orden de esta opción. */
+  paradas: { pedido: string; municipio: string; lat: number; lon: number; frescura: number }[];
+  /** Trazado por carretera [lon, lat]; vacío para Rutia, que ya está en el mapa. */
+  lineas: [number, number][][];
+}
+
+export interface ComparacionRuta {
+  ruta: string;
+  /** El navegador elige el mismo orden de paradas que Rutia. */
+  mismoOrden: boolean;
+  base: [number, number];
+  opciones: Record<MetodoComparado, OpcionComparada>;
+  /** Las tres opciones aplicadas a todas las rutas del plan. */
+  plan: Record<MetodoComparado, TotalesComparados> & { rutas: number; rutasDistintas: number };
+}
+
 export interface Totales {
   rutas: number;
   km: number;

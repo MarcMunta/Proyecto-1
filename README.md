@@ -5,7 +5,7 @@
 Rutia es la herramienta de planificación de IA Delivery SL para repartir productos refrigerados desde la base de Mataró. Lee la base de datos del proyecto (`bbdd/`), calcula el plan de rutas con un modelo de optimización y lo muestra en una web pensada para el planificador de tráfico.
 
 - **Backend**: FastAPI + DuckDB sobre las capas `silver` y `gold` de la BBDD (`backend/`).
-- **Modelo**: planificador heurístico de rutas con capacidad, frescura y tiempos de conducción que aprende los pesos de su fórmula de ahorros (`backend/app/planner.py`, `aprendizaje.py`), más flota mínima (`flota.py`), riesgo con Monte Carlo (`incertidumbre.py`) y escenarios de España, Portugal y Andorra (`escenarios.py`).
+- **Modelo**: planificador heurístico de rutas con capacidad, frescura y tiempos de conducción que aprende los pesos de su fórmula de ahorros (`backend/app/planner.py`, `aprendizaje.py`), más flota mínima (`flota.py`), riesgo con Monte Carlo (`incertidumbre.py`) escenarios de España, Portugal y Andorra (`escenarios.py`) y la comparación de cada ruta con un navegador tipo Google Maps (`comparar.py`).
 - **Web**: React + TypeScript + Vite (`src/`), con mapas Mapbox GL o Leaflet, en español, inglés y catalán.
 
 **Resultado**: 45 rutas en lugar de 133 para los 133 pedidos, 67.511 € (−59,5 %), ninguna entrega por debajo de 2/3 de vida útil y las 11 normas del plan cumplidas (conducción, descansos, trabajo, gasóleo, vida útil y carga).
@@ -57,7 +57,7 @@ npm.cmd run build
 cd backend; $env:RUTIA_OSRM="0"; uv run pytest
 ```
 
-Resultado esperado: 52 tests correctos (`RUTIA_OSRM=0` usa solo la caché de carreteras, sin internet).
+Resultado esperado: 54 tests correctos (`RUTIA_OSRM=0` usa solo la caché de carreteras, sin internet).
 
 ## Idiomas
 
@@ -69,7 +69,7 @@ La web está en español (por defecto), inglés y catalán; el selector está en
 - **Planificador IA**. Cómo decide el modelo, el coste en cada fase, las normas de conducción que cumple el plan (con el peor caso medido), el cuadrante de conductores con sus descansos semanales en casa, la **flota mínima e inversión** para un plazo de entrega y el **riesgo del plan** con 300 simulaciones. Permite probar un escenario (camiones, conductores, palets, frescura mínima, gasóleo, consumos en vacío y a plena carga, equipo de frío, coste del conductor o los supuestos literales del enunciado: coste por km y velocidad constantes) y compararlo con el plan actual.
 - **Escenarios**. Genera un lote de entrenamiento (500 pedidos × 100 líneas a las capitales de España, Portugal y Andorra) o importa pedidos reales de un CSV, y lo planifica con el mismo modelo: rutas, mapa por país, normas, flota mínima y tiempo de cálculo. Las filas inválidas del CSV se listan con su motivo.
 - **Evaluación**. Compara el modelo con otros cinco métodos en 30 escenarios con los tests de Friedman, Nemenyi y Wilcoxon-Holm, intervalos bootstrap, sensibilidad de cada supuesto, una prueba de estrés y lo que ha aprendido el modelo.
-- **Rutas**. Mapa a pantalla completa, sin márgenes, con la barra de la app flotando encima. Muestra el trazado por carretera, las paradas (entregas, pausas, repostajes y descansos nocturnos), los kilómetros de vuelta en vacío y los datos de cada parada.
+- **Rutas**. Mapa a pantalla completa, sin márgenes, con la barra de la app flotando encima. Muestra el trazado por carretera, las paradas (entregas, pausas, repostajes y descansos nocturnos), los kilómetros de vuelta en vacío y los datos de cada parada. **Comparar** dibuja encima lo que haría un navegador tipo Google Maps (mismas paradas, orden más rápido) o sin planificar (un camión por pedido), con la tabla de diferencias y un enlace para abrir la ruta en Google Maps.
 - **Navegación**. Desde una ruta o un pedido, simula el trayecto del camión hasta la entrega con indicaciones giro a giro. El camión para en cada pausa, repostaje y fin de jornada del plan, en su punto de la carretera, y el reloj «Al volante» llega a cada parada con el tiempo exacto del plan (4 h 30 en la primera pausa). Los descansos largos se ven en unos segundos con su cuenta atrás.
 - **Pedidos** y **Productos**. Búsqueda, filtros, orden y paginación sobre los 133 pedidos y los 10.000 productos, con su ficha de detalle (líneas, lotes de fabricación, entregas y frescura). Cada pedido dice cuándo empieza a fabricarse, cuántos días de vida útil le quedan al llegar, si se entrega a la ida o a la vuelta y cuándo caducaría con la fórmula literal del enunciado.
 - **Calidad de datos**. Coordenadas corregidas, acceso por carretera y la limpieza aplicada a la BBDD.

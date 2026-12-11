@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import shapely
 
-from . import aprendizaje, config, cuadrante, data, escenarios, evaluacion, flota, incertidumbre, osrm, planner
+from . import aprendizaje, comparar, config, cuadrante, data, escenarios, evaluacion, flota, incertidumbre, osrm, planner
 from .config import PlanParams
 from .geo import Municipios, bearing, haversine_km
 
@@ -60,6 +60,7 @@ class Motor:
         self._flota: dict[PlanParams, list[dict]] = {}
         self._riesgo: dict[PlanParams, dict] = {}
         self._redes: dict[int, list[dict]] = {}
+        self._comparaciones: dict[int, dict] = {}
         self._escenarios: dict[tuple, dict] = {}
         self._escenario_lock = threading.Lock()
 
@@ -388,6 +389,69 @@ class Motor:
                         "linea": [[round(x, 3), round(y, 3)] for x, y in line.coords],
                         "entregas": [[e["lon"], e["lat"]] for e in ruta["entregas"]]})
         return red
+
+    # ------------------------------------------------------------ comparación
+    def comparacion(self, rid: str, p: PlanParams | None = None) -> dict | None:
+        """Una ruta frente al orden de un navegador (tipo Google Maps) y frente a no planificar."""
+        p = p or PlanParams()
+        plan = self.plan(p)
+        ruta = next((r for r in plan["rutas"] if r["id"] == rid), None)
+        if ruta is None:
+            return None
+        m = self.matriz_para(p)
+        alternativas = comparar.alternativas(ruta["_rec"], m, p)
+        opciones = {
+            clave: {**comparar.totales(recs), "paradas": self._paradas_comparadas(recs),
+                    "lineas": [] if clave == "rutia" else self._lineas_comparadas(clave, recs)}
+            for clave, recs in alternativas.items()
+        }
+        return {
+            "ruta": rid,
+            "mismoOrden": alternativas["navegador"][0] is ruta["_rec"],
+            "base": [config.DEPOT["lon"], config.DEPOT["lat"]],
+            "opciones": opciones,
+            "plan": self._comparacion_plan(plan, m, p),
+        }
+
+    def _comparacion_plan(self, plan: dict, m: planner.Matriz, p: PlanParams) -> dict:
+        """Las tres opciones aplicadas a todas las rutas del plan (se calcula una vez por plan)."""
+        clave = id(plan)
+        if clave not in self._comparaciones:
+            juntas: dict[str, list[planner.Recorrido]] = {"rutia": [], "navegador": [], "directo": []}
+            distintas = 0
+            for ruta in plan["rutas"]:
+                alternativas = comparar.alternativas(ruta["_rec"], m, p)
+                distintas += alternativas["navegador"][0] is not ruta["_rec"]
+                for k, recs in alternativas.items():
+                    juntas[k] += recs
+            self._comparaciones[clave] = {**{k: comparar.totales(v) for k, v in juntas.items()},
+                                          "rutas": len(plan["rutas"]), "rutasDistintas": distintas}
+        return self._comparaciones[clave]
+
+    def _paradas_comparadas(self, recs: list[planner.Recorrido]) -> list[dict]:
+        paradas = []
+        for rec in recs:
+            for ev in (e for e in rec.eventos if e.tipo == "entrega"):
+                pedido = self.pedidos.loc[ev.envio.id_pedido]
+                paradas.append({"pedido": data.pedido_codigo(ev.envio.id_pedido), "municipio": pedido["municipio"],
+                                "lat": float(pedido["latitud"]), "lon": float(pedido["longitud"]),
+                                "frescura": _round(ev.frescura, 3)})
+        return paradas
+
+    def _lineas_comparadas(self, clave: str, recs: list[planner.Recorrido]) -> list[list[list[float]]]:
+        """Trazado por carretera de una alternativa (sin red, línea recta entre paradas)."""
+        if clave == "directo":  # un camión por pedido: se dibuja la ida de cada uno
+            tramos = [[0, rec.envios[0].nodo] for rec in recs]
+        else:
+            tramos = [[0, *(e.nodo for e in rec.envios), 0] for rec in recs]
+        lineas = []
+        for nodes in tramos:
+            route = osrm.route([self.puntos[n] for n in nodes])
+            coords = (route["geometry"]["coordinates"] if route
+                      else [[self.puntos[n][1], self.puntos[n][0]] for n in nodes])
+            line = shapely.LineString(coords).simplify(0.002)
+            lineas.append([[round(x, 5), round(y, 5)] for x, y in line.coords])
+        return lineas
 
     def _legs_paths(self, route: dict | None, nodes: list[int]) -> list[list[list[float]]]:
         if route:

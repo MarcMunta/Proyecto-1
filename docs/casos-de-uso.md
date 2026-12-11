@@ -38,14 +38,16 @@ flowchart LR
         UC13(UC-13 Comparar el modelo con otros métodos)
         UC14(UC-14 Revisar la calidad de los datos)
         UC15(UC-15 Cambiar de idioma)
+        UC16(UC-16 Comparar una ruta con un navegador)
     end
 
-    JT --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC9 & UC15
+    JT --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC9 & UC15 & UC16
     DIR --- UC8 & UC6 & UC9
     AN --- UC10 & UC11 & UC12 & UC14 & UC7
-    PR --- UC13 & UC5 & UC10 & UC7
+    PR --- UC13 & UC5 & UC10 & UC7 & UC16
     UC2 -.usa.-> OSRM
     UC6 -.include.-> UC5
+    UC16 -.extend.-> UC2
     UC10 -.include.-> UC8
     UC11 -.include.-> UC8
 ```
@@ -69,6 +71,7 @@ flowchart LR
 | UC-13 | Comparar el modelo con otros métodos | Profesorado | Evaluación | RF-16 |
 | UC-14 | Revisar la calidad de los datos | Analista | Calidad de datos | RF-03, RF-21 |
 | UC-15 | Cambiar de idioma | Cualquiera | Barra superior | RF-22 |
+| UC-16 | Comparar una ruta con un navegador | Jefe de tráfico, profesorado | Rutas → Comparar | RF-23 |
 
 ## 4. Casos de uso detallados
 
@@ -91,6 +94,18 @@ flowchart LR
   2. El mapa muestra el trazado por carretera, las entregas, pausas, repostajes y noches.
   3. Lee los kilómetros, el gasóleo (tracción y frío), los kilómetros de vuelta en vacío y la frescura de cada entrega.
 - **Alternativo 2a**: sin token de Mapbox → mapa Leaflet con OpenStreetMap. **2b**: sin conexión → base vectorial local.
+
+### UC-16 · Comparar una ruta con un navegador
+
+- **Actor**: jefe de tráfico o profesorado.
+- **Precondición**: una ruta abierta en **Rutas** (UC-02).
+- **Flujo principal**:
+  1. Abre **Comparar** y elige **Navegador tipo Google Maps**.
+  2. El mapa dibuja encima, en naranja discontinuo, las mismas paradas en el orden más rápido, con su número de orden.
+  3. Lee la tabla (camiones, km, horas, gasóleo, coste, frescura mínima) y la frase que explica la diferencia.
+  4. Baja hasta **En todo el plan** para ver la diferencia sumando las 45 rutas.
+- **Alternativo 1a**: elige **Sin planificar** → un camión por pedido en azul discontinuo. **3a**: el navegador elige el mismo orden → la web lo dice y remite al plan completo, donde sí hay diferencia. **3b**: el orden del navegador no cumple las normas → la web lo avisa. **4a**: pulsa **Abrir en Google Maps** → la ruta se abre en Google en una pestaña nueva.
+- **Postcondición**: sabe cuánto cuesta en esa ruta ordenar solo por tiempo y por qué Rutia elige otro orden.
 
 ### UC-03 · Simular la navegación de una ruta
 

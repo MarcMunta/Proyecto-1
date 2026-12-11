@@ -17,7 +17,7 @@ Cómo está construido Rutia por dentro: tecnologías, modelo matemático, algor
 | Interfaz | React | 19.3 | Componentes y estado |
 | Empaquetado | Vite | 8.3 | Servidor de desarrollo con proxy `/api`, build |
 | Mapas | Mapbox GL JS, Leaflet, SVG propio | — | 3D con token; OpenStreetMap sin token; base local sin conexión |
-| Pruebas | pytest, FastAPI TestClient | ≥ 8.3 | 52 pruebas automáticas |
+| Pruebas | pytest, FastAPI TestClient | ≥ 8.3 | 54 pruebas automáticas |
 
 ## 2. Estructura del código
 
@@ -34,6 +34,7 @@ backend/app/
   aprendizaje.py    ajuste de λ y μ con escenarios resueltos
   escenarios.py     escenarios generados e importados
   evaluacion.py     comparación con otros métodos y estadística
+  comparar.py       cada ruta frente a un navegador y sin planificar
   service.py        Motor: orquesta y cachea
   i18n.py           traducción de los textos de la API
   api.py            endpoints, validación, cabeceras
@@ -157,7 +158,13 @@ Resultado guardado en `backend/data/aprendizaje.json`; `config.PlanParams` lo le
 
 Métodos de referencia: un viaje por pedido; vecino más cercano; barrido angular (Gillett y Miller) con orden de paradas; LNS (retira de 4 a 20 pedidos y los vuelve a insertar, con aceptación por recocido simulado y 25 iteraciones por pedido); Clarke-Wright clásico. Estadística: Friedman, Nemenyi (q₀,₀₅ = 2,85), Wilcoxon de rangos con signo y Holm, r de rangos biserial, Shapiro-Wilk sobre las diferencias, bootstrap percentil con 10.000 remuestreos.
 
-### 4.8 Complejidad
+### 4.8 Comparación con un navegador (`comparar.py`)
+
+`orden_navegador` reproduce lo que hace un navegador al «optimizar paradas»: el orden de los mismos destinos que minimiza **solo** el tiempo de conducción de la matriz, base → paradas → base (todas las permutaciones hasta 7 destinos; por encima, vecino más cercano y 2-opt). `alternativas` simula con `planner.simular` y los mismos `PlanParams` la ruta de Rutia, la del navegador y un viaje por pedido; `totales` suma camiones, km, horas, gasóleo, coste y frescura. `Motor.comparacion` guarda el resultado por ruta y los totales del plan completo por plan.
+
+No se llama a la API de rutas de Google: necesita clave y facturación, y sus condiciones no permiten mostrar sus resultados sobre un mapa que no sea de Google. El enlace «Abrir en Google Maps» usa la URL pública `https://www.google.com/maps/dir/?api=1` con origen, destino y paradas, sin clave.
+
+### 4.9 Complejidad
 
 | Fase | Coste | Medido (500 pedidos) |
 | --- | --- | --- |
@@ -180,6 +187,7 @@ Base `/api`. Todas las respuestas son JSON en UTF-8, con `Cache-Control: no-stor
 | GET | `/conductores` | — | Cuadrante y verificación |
 | GET | `/rutas` | — | Rutas del plan |
 | GET | `/rutas/{rid}` | `rid` | Trazado, paradas, eventos, indicaciones |
+| GET | `/rutas/{rid}/comparar` | `rid` | La ruta frente a un navegador (orden más rápido) y sin planificar, con trazados y los totales del plan |
 | GET | `/red` | — | Destinos para el mapa |
 | GET | `/pedidos` | `q`, `estado`, `provincia`, `ruta`, `orden`, `pagina`, `tamano` (≤ 200) | Página de pedidos |
 | GET | `/pedidos/{pid}` | `pid` | Ficha con líneas, lotes y entrega |

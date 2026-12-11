@@ -93,6 +93,23 @@ La pantalla de inicio. Responde a *qué camión sale, cuándo y con qué*.
 3. El camión avanza con **indicaciones giro a giro**, se detiene en cada pausa, noche y repostaje del plan y el reloj **Al volante** llega a la entrega con el tiempo exacto del plan.
 4. La flecha ← vuelve a la ruta.
 
+### Comparar con un navegador o sin planificar
+
+![La R-41 frente a un navegador tipo Google Maps: el navegador invierte el orden de las paradas](img/20-comparar.jpg)
+
+1. En la ruta, abre **Comparar** (debajo de las paradas). Solo queda abierto uno de los dos paneles.
+2. Elige con qué comparar:
+   - **Rutia**: el orden del plan.
+   - **Navegador tipo Google Maps**: las mismas paradas en el orden más rápido, como hace un navegador al «optimizar paradas». Se dibuja en naranja discontinuo y su orden aparece en círculos naranjas junto a los números morados de Rutia.
+   - **Sin planificar**: un camión por pedido, en azul discontinuo desde la base.
+3. La tabla compara camiones, distancia, horas, gasóleo, coste y frescura mínima, y debajo se explica la diferencia con una frase. Las tres opciones salen del mismo simulador, con las mismas normas de conducción, la misma carga y el mismo equipo de frío; solo cambia el orden o el número de camiones.
+4. **Abrir en Google Maps** abre la ruta (orden de Rutia o del navegador) en una pestaña nueva. Google calcula para un coche y sin normas: sus tiempos no son los del camión.
+5. Al cerrar el panel, la alternativa elegida sigue dibujada y el título lo indica («Comparar · Navegador»). En el móvil sirve para ver el mapa entero.
+
+![Final del panel: orden de cada opción, enlaces a Google Maps y el plan completo](img/21-comparar-plan.png)
+
+**Por qué gana Rutia**: el navegador solo minimiza el tiempo al volante. Rutia ordena con el simulador, que cuenta el gasóleo según los palets que quedan a bordo, las horas del equipo de frío y la frescura de cada entrega. En la R-41 el navegador invierte el orden: hace los mismos 880 km, pero cuesta 53 € más y la entrega menos fresca llega al 86 % en lugar del 94 %. En todo el plan, el navegador cambia el orden en 30 de las 45 rutas: hace 96 km menos, pero gasta 233 L más de gasóleo y cuesta 354 € más (67.865 € frente a 67.511 €). Sin planificar costaría 166.527 €.
+
 ## 5. Pedidos y productos
 
 ![Lista de pedidos](img/04-pedidos.png)

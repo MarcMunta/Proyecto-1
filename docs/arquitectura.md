@@ -76,10 +76,11 @@ flowchart TB
     esc["escenarios.py<br/>generar, importar, planificar"]
     apr["aprendizaje.py<br/>λ, μ por rejilla + Wilcoxon"]
     evalm["evaluacion.py<br/>6 métodos, Friedman, Holm, bootstrap"]
+    comp["comparar.py<br/>navegador y sin planificar"]
 
     api --> service
     api --> i18n
-    service --> data & geo & osrm & planner & cuadrante & flota & incert & esc & apr & evalm
+    service --> data & geo & osrm & planner & cuadrante & flota & incert & esc & apr & evalm & comp
     planner --> config
     cuadrante --> planner
     flota --> cuadrante
@@ -87,6 +88,7 @@ flowchart TB
     esc --> planner & cuadrante & flota
     apr --> planner
     evalm --> planner
+    comp --> planner
 ```
 
 | Módulo | Funciones clave |
@@ -98,6 +100,7 @@ flowchart TB
 | `escenarios.py` | `capitales`, `generar`, `importar` (errores por fila), `matriz` estimada, `planificar` |
 | `aprendizaje.py` | `subconjuntos`, `entrenar`: rejilla λ × μ, prueba reservada, decisión de adopción |
 | `evaluacion.py` | métodos de referencia (directo, vecino, barrido, LNS, Clarke-Wright), Friedman, Nemenyi, Wilcoxon-Holm, bootstrap, sensibilidad, estrés |
+| `comparar.py` | `orden_navegador` (orden más rápido, como un navegador), `alternativas` (Rutia, navegador y un viaje por pedido con el mismo simulador), `totales` |
 
 ## 4. Componentes de la web
 
@@ -113,7 +116,7 @@ flowchart LR
     Insights["Insights.tsx<br/>Flota · Riesgo · Aprendizaje"]
     Scen["Scenarios.tsx · Escenarios<br/>(carga diferida)"]
     Eval["Evaluation.tsx · Evaluación"]
-    Routes["Routes.tsx + map/ · Rutas"]
+    Routes["Routes.tsx, RouteCompare.tsx + map/ · Rutas"]
     Drive["DrivingView.tsx · Navegación<br/>(carga diferida)"]
     Lists["Orders / Products / Quality"]
 

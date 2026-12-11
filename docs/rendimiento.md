@@ -40,6 +40,7 @@ Todos los resultados se guardan en memoria por parámetros: la segunda petición
 | `/resumen` | 4 ms | 30 kB |
 | `/rutas` | 3 ms | 81 kB |
 | `/rutas/{id}` (trazado e indicaciones) | 175 ms | 475 kB |
+| `/rutas/{id}/comparar` | 0,3–2 s la primera vez (trazados del navegador y del plan completo), 0,1 s después | 60 kB |
 | `/pedidos`, `/productos` (página de 25) | 10 ms | 6–15 kB |
 | `/calidad` | 11 ms | 8 kB |
 | `/modelo`, `/conductores` | 3 ms | 5–13 kB |

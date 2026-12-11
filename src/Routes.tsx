@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, CircleAlert, Clock3, Euro, Fuel, ListOrdered, Moon, Navigation2, Pause, Route, Thermometer, Truck, Warehouse } from 'lucide-react';
-import { useApi, type RutaDetalle, type RutaResumen } from './api';
+import { useApi, type ComparacionRuta, type MetodoComparado, type RutaDetalle, type RutaResumen } from './api';
 import { tripFromRoute, type Stop, type Trip } from './data/trips';
 import { dia, duracion, euros, fechaHora, km, num, pct } from './format';
 import { RouteMap } from './map/RouteMap';
 import { RoutePicker } from './map/RoutePicker';
+import { comparisonOverlay, RouteCompare } from './RouteCompare';
 import { Failure, Fact, Frescura, Loading, Status } from './ui';
 import { idiomaActual, textos, useTextos } from './i18n';
 
@@ -133,6 +134,14 @@ function RouteView({ trip, ruta, rutas, loading }: { trip: Trip; ruta: RutaDetal
   const setSelected = useCallback((stop: string) => setSelection({ trip: trip.id, stop }), [trip.id]);
   const select = setSelected;
   const options = useMemo(() => routeOptions(rutas), [rutas]);
+  // Comparación con un navegador y sin planificar: se pide la primera vez que se abre el panel y la
+  // alternativa elegida sigue dibujada al cerrarlo (en el móvil el panel tapa el mapa).
+  const [compareUsed, setCompareUsed] = useState(false);
+  const [metodo, setMetodo] = useState<MetodoComparado>('rutia');
+  const [intentoComparar, setIntentoComparar] = useState(0);
+  const comparacion = useApi<ComparacionRuta>(compareUsed ? `/rutas/${trip.id}/comparar` : null, intentoComparar);
+  const lista = comparacion.estado === 'listo' && comparacion.datos.ruta === trip.id ? comparacion.datos : null;
+  const overlay = useMemo(() => comparisonOverlay(lista, metodo), [lista, metodo]);
   const stop = trip.stops.find(({ id }) => id === selected) ?? trip.stops[0];
   const target = ruta.entregas.find((entrega) => entrega.estado !== 'Entregado') ?? ruta.entregas[ruta.entregas.length - 1];
   const metrics = [
@@ -162,9 +171,9 @@ function RouteView({ trip, ruta, rutas, loading }: { trip: Trip; ruta: RutaDetal
           {ruta.jornadaAmpliada && ` · ${t.extendedDay}`}
         </p>
       </header>
-      <RouteMap immersive trip={trip} selected={selected} onSelect={select} />
+      <RouteMap immersive trip={trip} selected={selected} onSelect={select} comparison={overlay} />
       <aside className="map-inspector fleet-inspector" aria-label={t.itinerary}>
-        <details className="map-glass map-disclosure" open={window.matchMedia('(min-width: 900px)').matches || undefined}>
+        <details name="route-inspector" className="map-glass map-disclosure" open={window.matchMedia('(min-width: 900px)').matches || undefined}>
           <summary><ListOrdered size={18} aria-hidden="true" /><strong>{t.stops} · {trip.stops.length}</strong><ChevronDown size={17} aria-hidden="true" /></summary>
           <div className="map-disclosure-body">
             <ol className="map-stop-list">
@@ -191,6 +200,8 @@ function RouteView({ trip, ruta, rutas, loading }: { trip: Trip; ruta: RutaDetal
           </section>
           {trip.alert && <p className="map-route-alert"><CircleAlert size={16} aria-hidden="true" /><span>{trip.alert}</span></p>}
         </details>
+        <RouteCompare carga={compareUsed ? comparacion : null} metodo={metodo} onMetodo={setMetodo} onOpen={(open) => { if (open) setCompareUsed(true); }}
+          onRetry={() => setIntentoComparar((value) => value + 1)} />
       </aside>
       <dl className="map-glass map-trip-strip" aria-label={t.routeSummary}>
         {metrics.map(({ label, value, icon: Icon }) => <div key={label}><Icon size={18} aria-hidden="true" /><span><dt>{label}</dt><dd>{value}</dd></span></div>)}

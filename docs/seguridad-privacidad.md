@@ -47,7 +47,7 @@ Rutia es una herramienta interna de planificación: una API FastAPI y una web Re
 | Cada fila importada | Entero válido, producto del catálogo, cantidad 1–500, destino existente o coordenadas en España, Portugal o Andorra, un destino por pedido, fecha válida | 422 con la lista de filas, campo y motivo; no se planifica nada |
 | Flota mínima | Plazo objetivo 1–120 días | 422 |
 | Listados | Página ≥ 1, tamaño 1–200 | 422 |
-| Identificadores (`/pedidos/{id}`, `/rutas/{id}`) | Formato `P-0001` / `R-01` | 404 |
+| Identificadores (`/pedidos/{id}`, `/rutas/{id}`, `/rutas/{id}/comparar`) | Formato `P-0001` / `R-01` | 404 |
 
 ### Cabeceras HTTP
 
@@ -115,6 +115,7 @@ Los datos de la BBDD de clase son **sintéticos**: nombres de empresa numerados,
 | OSRM público (`routing.openstreetmap.de`) | Solo al construir la caché de trazados, si `RUTIA_OSRM` no es `0` | Coordenadas de los destinos | La caché está versionada: con `RUTIA_OSRM=0` no se llama nunca. En producción, OSRM propio (`RUTIA_OSRM_URL`) |
 | Teselas de OpenStreetMap | Al ver el mapa sin token de Mapbox | La zona del mapa que se mira y la IP | Base cartográfica local sin conexión |
 | Mapbox | Solo con token | La zona del mapa y la IP | Es opcional |
+| Google Maps (enlace) | Solo si el usuario pulsa «Abrir en Google Maps» en Rutas → Comparar | Las coordenadas de la base y de las paradas de esa ruta, en la URL, y la IP | No pulsarlo. Se abre en una pestaña nueva con `rel="noopener noreferrer"`: Google no recibe la dirección de Rutia |
 
 Ningún servicio externo recibe clientes, pedidos, importes ni conductores.
 

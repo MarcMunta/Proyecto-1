@@ -54,7 +54,8 @@ El usuario principal es el **jefe de tráfico** de la empresa; el secundario, el
 | Flota mínima | 16 camiones y 23 conductores (2,72 M€) para entregar en 7 días |
 | Riesgo | 300 simulaciones: coste esperado 69.468 € (+2,9 %), ninguna entrega bajo 2/3 |
 | Escenario del enunciado | 500 pedidos × 100 líneas a 159 destinos (66 capitales de España, Portugal y Andorra): 172 rutas en 9 s |
-| Pruebas | 52 tests automáticos (unitarias, integración y un test por requisito) |
+| Frente a un navegador | mismas paradas en el orden más rápido: cambia 30 de 45 rutas, −96 km, +233 L, **+354 €** |
+| Pruebas | 54 tests automáticos (unitarias, integración y un test por requisito) |
 
 ## 3. Cómo arrancarlo
 
@@ -90,7 +91,7 @@ npm.cmd run build
 cd backend; $env:RUTIA_OSRM="0"; uv run pytest -q
 ```
 
-`RUTIA_OSRM=0` hace que el backend use solo la caché de carreteras, sin pedir nada a internet. Resultado esperado: 52 tests correctos. Detalle en [docs/pruebas.md](docs/pruebas.md).
+`RUTIA_OSRM=0` hace que el backend use solo la caché de carreteras, sin pedir nada a internet. Resultado esperado: 54 tests correctos. Detalle en [docs/pruebas.md](docs/pruebas.md).
 
 **Volver a aprender los pesos del modelo** (alrededor de un minuto; al reiniciar la API el plan los usa):
 
@@ -135,6 +136,7 @@ uv run --directory backend python scripts/build_data.py
 │   │   ├── flota.py          flota mínima e inversión para un plazo de entrega
 │   │   ├── incertidumbre.py  riesgo del plan con Monte Carlo (tráfico, incidencias, descargas)
 │   │   ├── aprendizaje.py    aprende los pesos λ y μ del ahorro a partir de escenarios resueltos
+│   │   ├── comparar.py       cada ruta frente a un navegador tipo Google Maps y sin planificar
 │   │   ├── config.py         parámetros y supuestos documentados (flota, costes, normas)
 │   │   ├── i18n.py           traducción de los textos de la API (es/en/ca)
 │   │   ├── data.py, geo.py   lectura de la BBDD con DuckDB, geografía
@@ -143,7 +145,7 @@ uv run --directory backend python scripts/build_data.py
 │   ├── data/cache/        caché de OSRM (solo los trazados del plan van en el repo) y de la evaluación
 │   ├── data/aprendizaje.json   lo aprendido (λ, μ y el informe)
 │   ├── scripts/           build_data.py (datos), aprender.py (aprendizaje), rendimiento.py (medidas)
-│   └── tests/             52 tests: test_backend.py (modelo, API, normas), test_i18n.py (idiomas)
+│   └── tests/             54 tests: test_backend.py (modelo, API, normas), test_i18n.py (idiomas)
 │                          y test_requisitos.py (un test por requisito del enunciado)
 ├── src/                   la web (React 19 + TypeScript)
 │   ├── App.tsx            barra superior, pestañas, selector de idioma, transiciones
@@ -153,6 +155,7 @@ uv run --directory backend python scripts/build_data.py
 │   ├── Scenarios.tsx      «Escenarios»: generar o importar pedidos y su informe
 │   ├── Evaluation.tsx     «Evaluación»: métodos, tests y gráficos
 │   ├── Routes.tsx, map/   «Rutas»: mapa Mapbox/Leaflet
+│   ├── RouteCompare.tsx   panel «Comparar» de una ruta (navegador, sin planificar, Google Maps)
 │   ├── DrivingView.tsx    navegación simulada giro a giro
 │   ├── data/              trazados, indicaciones giro a giro y simulación del camión
 │   ├── Orders.tsx, Products.tsx, Quality.tsx   pedidos, productos y calidad de datos
@@ -311,7 +314,7 @@ El modelo de gasóleo es lineal y con valores típicos, sin telemetría para cal
 - **Planificador IA**: cómo decide el modelo paso a paso, coste en cada fase, cumplimiento de cada norma con el peor caso medido, el cuadrante de conductores, la **flota mínima e inversión** para un plazo objetivo, el **riesgo del plan** (histograma de 300 simulaciones y rutas más expuestas), los supuestos y un **simulador de escenarios** (camiones, conductores, palets, frescura mínima, gasóleo, consumos, equipo de frío, coste del conductor y, si se activa, los supuestos literales del enunciado) que replanifica los 133 pedidos y lo compara con el plan actual.
 - **Escenarios**: genera un lote de entrenamiento (por defecto 500 pedidos × 100 líneas a las capitales de España, Portugal y Andorra y 100 destinos de la BBDD) o importa pedidos reales de un CSV con plantilla descargable. Las filas inválidas se listan con fila, campo y motivo. El informe trae datos, plan, mapa por país, coste en cada fase, normas, flota mínima y tiempo de cálculo. En los escenarios las distancias son estimadas (línea recta × 1,3 a 72 km/h).
 - **Evaluación**: la sección 7 con gráficos (rangos medios con la diferencia crítica, distribución de costes, ahorro con intervalos, convergencia, sensibilidad tipo tornado, estrés), la rejilla de **aprendizaje** de λ y μ y su tabla de datos.
-- **Rutas**: mapa a pantalla completa con el trazado por carretera, paradas (entregas, pausas, repostajes, noches), kilómetros de vuelta en vacío, gasóleo y frío de la ruta.
+- **Rutas**: mapa a pantalla completa con el trazado por carretera, paradas (entregas, pausas, repostajes, noches), kilómetros de vuelta en vacío, gasóleo y frío de la ruta. El panel **Comparar** dibuja encima lo que haría un navegador tipo Google Maps o sin planificar, con la tabla de diferencias, el total del plan y un enlace a Google Maps.
 - **Navegación**: simula el trayecto del camión hasta una entrega con indicaciones giro a giro; se detiene en cada pausa, repostaje y noche del plan con el tiempo exacto.
 - **Pedidos** y **Productos**: búsqueda, filtros, orden y paginación sobre 133 pedidos y 10.000 productos, con ficha de detalle (líneas, lotes de fabricación, entregas, frescura y la caducidad literal del enunciado).
 - **Calidad de datos**: coordenadas corregidas sobre un mapa, accesibilidad por carretera y la limpieza aplicada.
@@ -346,6 +349,7 @@ Para añadir un texto: añádelo a los tres idiomas del objeto `T` de su pantall
 | `GET /api/modelo` | parámetros, convergencia, cumplimiento de normas, pasos y restricciones |
 | `GET /api/conductores` | cuadrante de conductores y verificación de normas |
 | `GET /api/rutas`, `/api/rutas/{id}` | rutas, con trazado, paradas e indicaciones |
+| `GET /api/rutas/{id}/comparar` | la ruta frente a un navegador (orden más rápido) y sin planificar, y los totales del plan |
 | `GET /api/pedidos`, `/api/pedidos/{id}` | pedidos con búsqueda, filtros, orden y paginación |
 | `GET /api/productos`, `/api/productos/{id}` | catálogo y lotes de fabricación |
 | `GET /api/calidad` | correcciones y limpieza de datos |
@@ -376,6 +380,7 @@ Parámetros, rangos y ejemplos en [docs/especificacion-tecnica.md](docs/especifi
 11. **Idiomas**: español, inglés y catalán en la web y en la API.
 12. **Repositorio en GitHub** y este documento de contexto.
 13. **Auditoría contra el enunciado y la metodología** (10 de diciembre): escenarios de entrenamiento con las capitales de España, Portugal y Andorra (500 pedidos × 100 líneas) e importación de CSV; modo literal del enunciado; flota mínima e inversión; riesgo con Monte Carlo; aprendizaje de los pesos del ahorro (el plan pasa a 45 rutas y 67.511 €); caducidad literal en la ficha del pedido; un test por requisito (52 en total); caché de `/api/red`; documentación de entrega en `docs/` siguiendo CRISP-DM y los 10 pasos de un proyecto de IA.
+14. **Comparar con un navegador** (11 de diciembre): en Rutas, cada ruta frente a las mismas paradas en el orden más rápido (lo que hace Google Maps) y frente a un camión por pedido, simuladas con las mismas normas, con enlace a Google Maps. El navegador costaría 354 € más en el plan completo (54 tests).
 
 ## 13. Decisiones importantes y por qué
 
@@ -388,6 +393,7 @@ Parámetros, rangos y ejemplos en [docs/especificacion-tecnica.md](docs/especifi
 - **No inventar datos**: las direcciones falsas no se «arreglan»; se usa el municipio real que sale de las coordenadas corregidas. Los CIF y códigos postales inválidos se marcan, no se borran.
 - **Funciona sin conexión**: caché de OSRM, base cartográfica local y mapas alternativos, para que la demo no dependa de internet.
 - **Evaluar con estadística**: no basta con decir «ahorra un 59 %»; se compara con cinco métodos sobre 30 instancias y con tests no paramétricos adecuados para comparar algoritmos (Demšar, 2006).
+- **Navegador simulado, no la API de Google**: la API de rutas de Google pide clave y facturación y no permite mostrar sus resultados sobre un mapa que no sea de Google. Se reproduce lo que hace un navegador (orden más rápido) con la misma matriz y el mismo simulador, para que la comparación sea justa, y se ofrece un enlace para abrir la ruta en Google Maps.
 - **Traducir en el borde**: los cálculos y las cachés no dependen del idioma; la traducción se aplica al responder, así no se recalcula nada al cambiar de idioma.
 
 ## 14. Límites conocidos y siguientes pasos

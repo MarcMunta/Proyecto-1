@@ -64,6 +64,7 @@ IA Delivery SL fabrica productos alimenticios perecederos en Mataró y externali
 | RF-20 | M | Explicar las decisiones del modelo (transparencia). | Pasos del modelo, coste en cada fase, normas con el peor caso medido y supuestos visibles. | `test_quality_and_model`; aceptación A4 |
 | RF-21 | S | Mostrar la calidad de los datos y las correcciones aplicadas. | Pantalla Calidad de datos con las 16 coordenadas corregidas. | `test_quality_and_model` |
 | RF-22 | S | Interfaz en español, inglés y catalán, también en los textos que genera la API. | Mismas claves en los tres idiomas (TypeScript lo exige); la API traduce sin recalcular. | `test_i18n.py` (9 tests) |
+| RF-23 | S | Comparar cada ruta en el mapa con lo que haría un navegador tipo Google Maps (mismas paradas, orden más rápido) y con no planificar (un camión por pedido), y abrirla en Google Maps. | Las tres opciones simuladas con las mismas normas; Rutia nunca cuesta más que sin planificar ni que el navegador cuando este cumple las normas; totales del plan completo. | `test_rf_mapa_comparar_con_un_navegador_y_sin_planificar`, `test_orden_navegador_minimiza_solo_el_tiempo`; aceptación A10 |
 
 ## 3. Requisitos no funcionales
 
@@ -107,9 +108,9 @@ Todos están en [backend/app/config.py](../backend/app/config.py) y se pueden ca
 | 2. Modelo de conocimiento | Grafo de destinos y matriz de carreteras; reglas de conducción y frescura como restricciones; supuestos en `config.py` (RF-06 a RF-11) |
 | 3. Inferencia o razonamiento | Búsqueda heurística con restricciones: ahorros de Clarke-Wright + VND (RF-06) |
 | 4. Aprendizaje | λ y μ aprendidos de escenarios resueltos (RF-14) |
-| 5. Interfaz amigable | Web de 8 pantallas en 3 idiomas que justifica cada decisión (RF-17 a RF-22) |
+| 5. Interfaz amigable | Web de 8 pantallas en 3 idiomas que justifica cada decisión (RF-17 a RF-23) |
 | 6. Procesamiento y optimización | 500 × 100 en unos 10 s (RNF-01, RNF-02) |
 | 7. Adaptación y flexibilidad | Escenarios generados e importados, modo literal y simulador (RF-04, RF-05, RF-10, RF-13) |
-| 8. Evaluación y validación | 6 métodos, tests estadísticos, sensibilidad y estrés (RF-16) |
+| 8. Evaluación y validación | 6 métodos, tests estadísticos, sensibilidad y estrés (RF-16); cada ruta frente a un navegador (RF-23) |
 | 9. Incertidumbre | Monte Carlo (RF-15) |
 | 10. Seguridad y privacidad | RNF-06, RNF-07 y [seguridad-privacidad.md](seguridad-privacidad.md) |
