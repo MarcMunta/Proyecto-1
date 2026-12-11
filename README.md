@@ -1,6 +1,8 @@
 # Rutia · Plan de reparto en frío
 
 > **¿Llegas nuevo al proyecto?** Lee [CONTEXTO.md](CONTEXTO.md): explica todo lo que se ha hecho (datos, modelo, evaluación, web, decisiones y cronología) en un solo documento.
+>
+> **Demo en línea, sin instalar nada:** <https://marcmunta.github.io/Proyecto-1/>. Es una versión estática con resultados ya calculados; para planificar con otros valores, sigue el [arranque local](#arranque-local).
 
 Rutia es la herramienta de planificación de IA Delivery SL para repartir productos refrigerados desde la base de Mataró. Lee la base de datos del proyecto (`bbdd/`), calcula el plan de rutas con un modelo de optimización y lo muestra en una web pensada para el planificador de tráfico.
 
@@ -16,7 +18,7 @@ Rutia es la herramienta de planificación de IA Delivery SL para repartir produc
 | --- | --- |
 | [docs/memoria.md](docs/memoria.md) | Memoria del proyecto siguiendo CRISP-DM y los 10 pasos de un proyecto de IA |
 | [docs/requisitos.md](docs/requisitos.md) | Requisitos funcionales y no funcionales con su criterio de aceptación y su prueba |
-| [docs/casos-de-uso.md](docs/casos-de-uso.md) | Actores, 15 casos de uso y escenarios de usuario |
+| [docs/casos-de-uso.md](docs/casos-de-uso.md) | Actores, 16 casos de uso y escenarios de usuario |
 | [docs/arquitectura.md](docs/arquitectura.md) | Diagramas C4, flujo de datos, secuencias y despliegue |
 | [docs/especificacion-tecnica.md](docs/especificacion-tecnica.md) | Modelo matemático, algoritmos, API, formatos y cómo ampliarlo |
 | [docs/pruebas.md](docs/pruebas.md) | Pruebas unitarias, de integración, de requisitos y de aceptación con sus resultados |
