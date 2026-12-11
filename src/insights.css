@@ -1,0 +1,105 @@
+/*
+ * Flota mínima, riesgo, aprendizaje y escenarios. Mismo lenguaje que la evaluación: violeta para lo
+ * que decide Rutia, tinta gris para el resto, rojo solo para el umbral de frescura. Los países usan
+ * la paleta ya validada para daltonismo de la prueba de estrés (gris, aguamarina, naranja) con
+ * etiqueta directa en la leyenda.
+ */
+.chart-caption { margin-block-start: 4px; color: var(--ink-2); font-size: .84rem; font-weight: 600; }
+
+/* ---------- Control segmentado (plazo objetivo) ---------- */
+.segmented { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-block: 4px 18px; padding: 0; border: 0; }
+.segmented legend { float: left; display: grid; gap: 1px; margin-inline-end: 6px; padding: 0; font-weight: 700; }
+.segmented legend small { color: var(--ink-2); font-size: .8rem; font-weight: 600; }
+.segmented-options { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--radius-pill); background: var(--land); }
+.segmented-options label {
+  position: relative; display: inline-flex; align-items: center; min-block-size: 40px; padding-inline: 14px;
+  border-radius: var(--radius-pill); color: var(--ink-2); font-size: .88rem; font-weight: 700; cursor: pointer;
+  transition: background var(--quick), color var(--quick), box-shadow var(--quick);
+}
+.segmented-options label:hover { color: var(--ink); }
+.segmented-options label[data-active] { background: var(--surface); color: var(--route); box-shadow: var(--shadow-1); }
+.segmented-options input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.segmented-options label:has(input:focus-visible) { outline: 3px solid var(--water-ink); outline-offset: 2px; }
+
+/* ---------- Curva de flota ---------- */
+.fleet-line { fill: none; stroke: var(--route-soft); stroke-width: 2; stroke-linejoin: round; }
+.fleet-dot { fill: color-mix(in srgb, var(--ink-2) 55%, var(--surface)); stroke: var(--surface); stroke-width: 1.5; }
+.fleet-dot--ok { fill: var(--route); }
+.fleet-mark--minima circle { fill: var(--route); stroke: var(--surface); stroke-width: 2.5; }
+.fleet-mark--actual circle { fill: none; stroke: var(--ink); stroke-width: 2; }
+.fleet-mark text { fill: var(--ink); font-weight: 750; }
+.target-line line { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.target-line text { fill: var(--ink); font-weight: 700; }
+
+/* ---------- Riesgo ---------- */
+.risk-band { fill: color-mix(in srgb, var(--route) 8%, var(--surface)); }
+.plan-line line { stroke: var(--ink); stroke-width: 2; }
+
+/* ---------- Aprendizaje: rejilla λ × μ ---------- */
+.learn-key--better { background: color-mix(in srgb, var(--route) 55%, var(--surface)); }
+.learn-key--worse { background: color-mix(in srgb, var(--amber-ink) 40%, var(--surface)); }
+.heat { inline-size: auto; min-inline-size: min(100%, 520px); border-collapse: separate; border-spacing: 3px; }
+.heat th { color: var(--ink-2); font-size: .82rem; font-weight: 700; }
+.heat-cell { min-inline-size: 92px; padding: 9px 12px; border-radius: var(--radius-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+.heat-cell small { display: block; font-size: .72rem; font-weight: 700; opacity: .9; }
+.heat-cell[data-best] { box-shadow: inset 0 0 0 2.5px var(--ink); }
+
+/* ---------- Escenarios ---------- */
+.scenario-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-block-end: 18px; padding: 4px; inline-size: fit-content; border-radius: var(--radius-pill); background: var(--land); }
+.scenario-tabs button {
+  min-block-size: 40px; padding-inline: 16px; border: 0; border-radius: var(--radius-pill); background: transparent;
+  color: var(--ink-2); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer;
+}
+.scenario-tabs button[aria-selected='true'] { background: var(--surface); color: var(--route); box-shadow: var(--shadow-1); }
+.scenario-tabs button:focus-visible { outline: 3px solid var(--water-ink); outline-offset: 2px; }
+
+.toggle { display: flex; align-items: flex-start; gap: 10px; min-block-size: 44px; padding-block: 6px; cursor: pointer; }
+.toggle input { flex: none; inline-size: 20px; block-size: 20px; margin-block-start: 2px; accent-color: var(--route); }
+.toggle span { display: grid; gap: 1px; font-weight: 650; }
+.toggle small { color: var(--ink-2); font-size: .8rem; font-weight: 600; text-wrap: pretty; }
+.literal-fields { display: contents; }
+
+.dropzone {
+  grid-column: 1 / -1; display: grid; justify-items: start; gap: 8px; padding: 18px;
+  border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--land-soft);
+}
+.dropzone[data-over] { border-color: var(--route); background: var(--route-wash); }
+.dropzone p { color: var(--ink-2); font-size: .9rem; }
+.dropzone-file { font-weight: 700; }
+.file-pick { position: relative; overflow: hidden; }
+.file-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-pick:has(input:focus-visible) { outline: 3px solid var(--water-ink); outline-offset: 2px; }
+
+.import-errors { display: grid; gap: 8px; }
+.import-errors strong { color: var(--alert); }
+
+.scenario-head { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 32px; }
+.scenario-map svg { display: block; inline-size: 100%; block-size: auto; }
+.scenario-map .land { fill: var(--land); stroke: var(--contour); stroke-width: .6; }
+.scenario-map .sea { fill: var(--water-wash); }
+.scenario-map .route-line { fill: none; stroke: var(--route-soft); stroke-width: 1; stroke-linejoin: round; opacity: .75; }
+.scenario-map .dest { stroke: var(--surface); stroke-width: 1.2; }
+.scenario-map .dest--es { fill: color-mix(in srgb, var(--ink-2) 75%, var(--surface)); }
+.scenario-map .dest--pt { fill: #00a3a3; }
+.scenario-map .dest--ad { fill: #f47230; }
+.scenario-map .dest--otro { fill: var(--water-ink); }
+.scenario-map .base { fill: var(--route); stroke: var(--surface); stroke-width: 2; }
+.scenario-map .base-label { fill: var(--ink); font-size: 12px; font-weight: 750; }
+.scenario-map .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.scenario-submit { margin-block: -6px 22px; }
+.scenario-output { scroll-margin-block-start: 20px; }
+.key--es { background: color-mix(in srgb, var(--ink-2) 75%, var(--surface)); }
+.key--pt { background: #00a3a3; }
+.key--ad { background: #f47230; }
+.key--base { background: var(--route); }
+
+.phase-bars { display: grid; gap: 10px; list-style: none; }
+.phase-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.phase-bars span:first-child { font-weight: 650; }
+.phase-bars b { color: var(--ink-2); font-size: .86rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.phase-bars i { grid-column: 1 / -1; display: block; block-size: 8px; border-radius: var(--radius-pill); background: var(--route-soft); }
+.phase-bars li:last-child i { background: var(--route); }
+
+@media (max-width: 860px) {
+  .scenario-head { grid-template-columns: 1fr; }
+}

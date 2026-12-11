@@ -2,11 +2,11 @@ import mapboxgl, { type ModelSource } from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import type { Trip } from '../data/trips';
 import {
-  markerButton, markSelected, vehicleElement,
-  type MapControls, type MapPresentation, type NavigationFix,
+  comparisonBadge, markerButton, markSelected, vehicleElement,
+  type ComparisonOverlay, type MapControls, type MapPresentation, type NavigationFix,
 } from './markers';
 import { idiomaActual, textos } from '../i18n';
-import { addRouteLayers, setRouteProgress, updateRouteGeometry } from './route-layers';
+import { addComparisonLayers, addRouteLayers, setComparisonLines, setRouteProgress, updateRouteGeometry } from './route-layers';
 import { addVehicleModel, vehicleModelAt, vehicleModelMinZoom, vehicleModelSource } from './vehicle-model';
 
 const T = textos({
@@ -240,10 +240,26 @@ export function createMapboxMap(
     });
     if (perspective) map.setTerrain({ source: 'delivery-terrain', exaggeration: 1.18 });
     addRouteLayers(map, activeTrip, driving, worldViewZoom);
+    if (!driving) {
+      addComparisonLayers(map, worldViewZoom);
+      styled = true;
+      paintComparison();
+    }
     if (driving) addVehicleModel(map, latest?.at ?? activeTrip.stops[0].at, heading);
     paintProgress(latest?.progress);
     ready();
   });
+
+  // Another way to run the same route, on top of Rutia's ribbon (lines wait for the style).
+  let comparison: ComparisonOverlay | null = null;
+  let comparisonMarkers: mapboxgl.Marker[] = [];
+  let styled = false;
+  function paintComparison() {
+    comparisonMarkers.forEach((marker) => marker.remove());
+    comparisonMarkers = (comparison?.stops ?? []).map(({ at, label }) =>
+      new mapboxgl.Marker({ element: comparisonBadge(comparison!, label), offset: [17, -17] }).setLngLat(at).addTo(map));
+    if (styled) setComparisonLines(map, comparison);
+  }
 
   let stopMarkers: mapboxgl.Marker[] = [];
   function addStopMarkers(trip: Trip) {
@@ -358,6 +374,10 @@ export function createMapboxMap(
       markSelected(buttons, selected === 'end' ? 'start' : selected);
       fit(immersive ? 980 : 740);
     },
+    setComparison: (overlay) => {
+      comparison = overlay;
+      paintComparison();
+    },
     fit: () => fit(860),
     zoom: (step) => {
       stopFollowing();
@@ -386,6 +406,7 @@ export function createMapboxMap(
       gestureCanvas.removeEventListener('wheel', onWheel);
       gestureCanvas.removeEventListener('touchstart', onPinch);
       container.removeAttribute('data-world-view');
+      comparisonMarkers.forEach((marker) => marker.remove());
       vehicle?.remove();
       map.remove();
     },

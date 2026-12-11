@@ -1,5 +1,6 @@
 import type { ExpressionSpecification, GeoJSONSource, Map } from 'mapbox-gl';
 import { returnGeometry, routeGeometry, type Trip } from '../data/trips';
+import { comparisonColors, type ComparisonOverlay } from './markers';
 
 const sourceId = 'demo-route';
 const lineId = 'demo-line';
@@ -83,6 +84,37 @@ export function addRouteLayers(map: Map, trip: Trip, driving: boolean, minzoom: 
     layout: { 'symbol-placement': 'line', 'symbol-spacing': 116, 'icon-image': 'delivery-forward', 'icon-rotation-alignment': 'map', 'icon-keep-upright': false },
     paint: { 'icon-opacity': .86, 'icon-emissive-strength': 1 },
   });
+}
+
+const compareSourceId = 'compare-route';
+const comparisonData = (overlay: ComparisonOverlay | null) => ({
+  type: 'FeatureCollection' as const,
+  features: (overlay?.lines ?? []).map((coordinates) => ({
+    type: 'Feature' as const,
+    properties: { color: comparisonColors[overlay!.kind] },
+    geometry: { type: 'LineString' as const, coordinates },
+  })),
+});
+
+/** The alternative route runs dashed over Rutia's ribbon, so both stay readable where they share roads. */
+export function addComparisonLayers(map: Map, minzoom: number) {
+  map.addSource(compareSourceId, { type: 'geojson', data: comparisonData(null), tolerance: .2 });
+  const layout = { 'line-cap': 'round', 'line-join': 'round' } as const;
+  map.addLayer({
+    id: 'compare-casing', type: 'line', source: compareSourceId, slot: 'top', layout, minzoom,
+    paint: { 'line-color': '#ffffff', 'line-width': ribbonWidth(4, 5.5, 9), 'line-opacity': .85, 'line-emissive-strength': 1 },
+  });
+  map.addLayer({
+    id: 'compare-line', type: 'line', source: compareSourceId, slot: 'top', layout: { 'line-join': 'round' }, minzoom,
+    paint: {
+      'line-color': ['get', 'color'], 'line-width': ribbonWidth(2.2, 3.2, 5),
+      'line-dasharray': [2, 1.2], 'line-emissive-strength': 1,
+    },
+  });
+}
+
+export function setComparisonLines(map: Map, overlay: ComparisonOverlay | null) {
+  map.getSource<GeoJSONSource>(compareSourceId)?.setData(comparisonData(overlay));
 }
 
 export function updateRouteGeometry(map: Map, trip: Trip) {

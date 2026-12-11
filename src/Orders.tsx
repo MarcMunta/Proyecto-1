@@ -49,6 +49,10 @@ const T = textos({
     dias: 'días',
     vidaAlLlegar: 'Vida útil al llegar',
     vidaDe: (v: string, d: number) => `${v} de ${d} días`,
+    caducidadLiteral: 'Caducidad según el enunciado',
+    literalAntes: (f: string, n: string) => `${f} · ${n} antes de estar fabricado`,
+    literalDespues: (f: string, n: string) => `${f} · ${n} después de estar fabricado`,
+    literalNota: 'Con la caducidad del enunciado (pedido + fabricación + caducidad) este pedido caducaría antes de estar fabricado: por eso Rutia fabrica cada producto para que acabe justo antes de salir.',
     diasN: (n: number) => `${n} días`,
     seEntrega: 'Se entrega',
     alaIda: 'A la ida',
@@ -111,6 +115,10 @@ const T = textos({
     dias: 'days',
     vidaAlLlegar: 'Shelf life on arrival',
     vidaDe: (v: string, d: number) => `${v} of ${d} days`,
+    caducidadLiteral: 'Expiry as in the brief',
+    literalAntes: (f: string, n: string) => `${f} · ${n} before it is made`,
+    literalDespues: (f: string, n: string) => `${f} · ${n} after it is made`,
+    literalNota: 'With the brief’s expiry rule (order + manufacturing + shelf life) this order would expire before it is made: that is why Rutia finishes each product just before departure.',
     diasN: (n: number) => `${n} days`,
     seEntrega: 'Delivered',
     alaIda: 'On the way out',
@@ -173,6 +181,10 @@ const T = textos({
     dias: 'dies',
     vidaAlLlegar: 'Vida útil en arribar',
     vidaDe: (v: string, d: number) => `${v} de ${d} dies`,
+    caducidadLiteral: 'Caducitat segons l’enunciat',
+    literalAntes: (f: string, n: string) => `${f} · ${n} abans d’estar fabricat`,
+    literalDespues: (f: string, n: string) => `${f} · ${n} després d’estar fabricat`,
+    literalNota: 'Amb la caducitat de l’enunciat (comanda + fabricació + caducitat) aquesta comanda caducaria abans d’estar fabricada: per això Rutia fabrica cada producte perquè acabi just abans de sortir.',
     diasN: (n: number) => `${n} dies`,
     seEntrega: 'Es lliura',
     alaIda: 'A l’anada',
@@ -319,10 +331,14 @@ function OrderBody({ pedido }: { pedido: PedidoDetalle }) {
       <Fact label={t.entregaPrevista} value={fechaHora(pedido.entrega)} />
       <Fact label={t.fabricacion} value={entrega ? `${dia(entrega.fabricacionInicio)} → ${dia(entrega.salida ?? pedido.salida)} · ${contar(pedido.fabricacion_max_dias, t.dia, t.dias)}` : contar(pedido.fabricacion_max_dias, t.dia, t.dias)} />
       <Fact label={t.vidaAlLlegar} value={entrega ? t.vidaDe(num(entrega.vidaUtilDias, 1), entrega.caducidadDias) : t.diasN(pedido.caducidad_min_dias)} />
+      <Fact label={t.caducidadLiteral} value={<>{pedido.caducidadLiteral.margenDias < 0
+        ? t.literalAntes(fecha(pedido.caducidadLiteral.caduca), contar(-pedido.caducidadLiteral.margenDias, t.dia, t.dias))
+        : t.literalDespues(fecha(pedido.caducidadLiteral.caduca), contar(pedido.caducidadLiteral.margenDias, t.dia, t.dias))}</>} />
       {entrega && <Fact label={t.seEntrega} value={entrega.sentido === 'ida' ? t.alaIda : t.alaVuelta} />}
       <Fact label={t.coordenadas} value={<><span className="coord">{coordenada(pedido.latitud, pedido.longitud)}</span>{pedido.estado_coordenadas !== 'valida' && <small className="fact-note">{t.corregidas}</small>}</>} />
     </dl>
     <p className="dialog-note">{t.direccion(pedido.direccion, pedido.ciudad)}</p>
+    {pedido.caducidadLiteral.margenDias < 0 && <p className="dialog-note">{t.literalNota}</p>}
     {pedido.entregas.length > 1 && (
       <section className="dialog-section">
         <h3>{t.envios} <span>{contar(pedido.entregas.length, t.camion, t.camiones)}</span></h3>

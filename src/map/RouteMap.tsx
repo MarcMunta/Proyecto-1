@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Fuel, LocateFixed, Maximize, Minus, Moon, Pause, Plus, Warehouse } from 'lucide-react';
 import type { Trip } from '../data/trips';
-import type { MapControls, MapProvider, NavigationPosition } from './markers';
+import type { ComparisonOverlay, MapControls, MapProvider, NavigationPosition } from './markers';
 import { textos, useTextos } from '../i18n';
 
 const T = textos({
@@ -50,8 +50,10 @@ export interface RouteMapHandle {
   moveVehicle: (position: NavigationPosition, center?: boolean) => void | Promise<void>;
 }
 
-export function RouteMap({ trip, selected, onSelect, navigation, immersive = false, onReady, children, ref }: {
+export function RouteMap({ trip, selected, onSelect, navigation, immersive = false, onReady, comparison = null, children, ref }: {
   trip: Trip;
+  /** Otra forma de hacer la ruta, dibujada encima para compararla. */
+  comparison?: ComparisonOverlay | null;
   selected: string;
   onSelect: (id: string) => void;
   navigation?: NavigationPosition;
@@ -64,6 +66,7 @@ export function RouteMap({ trip, selected, onSelect, navigation, immersive = fal
   const container = useRef<HTMLDivElement>(null);
   const controls = useRef<MapControls | null>(null);
   const route = useRef({ trip, selected, onSelect });
+  const overlay = useRef(comparison);
   const currentNavigation = useRef(navigation);
   const following = useRef(false);
   const isDriving = Boolean(navigation);
@@ -84,6 +87,11 @@ export function RouteMap({ trip, selected, onSelect, navigation, immersive = fal
     }
   }, [trip, selected, onSelect, navigation]);
 
+  useEffect(() => {
+    overlay.current = comparison;
+    controls.current?.setComparison(comparison);
+  }, [comparison]);
+
   useImperativeHandle(ref, () => ({
     moveVehicle: (position, center = false) => {
       currentNavigation.current = position;
@@ -100,6 +108,7 @@ export function RouteMap({ trip, selected, onSelect, navigation, immersive = fal
 
     const syncMap = () => {
       controls.current?.select(route.current.selected);
+      controls.current?.setComparison(overlay.current);
       if (currentNavigation.current) controls.current?.setNavigation({ ...currentNavigation.current, follow: following.current });
     };
     const explore = () => { following.current = false; };

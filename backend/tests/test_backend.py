@@ -273,7 +273,8 @@ def test_every_order_is_planned_once(client):
 
 
 def test_route_detail_has_geometry_and_navigation(client):
-    body = client.get("/api/rutas/R-46").json()
+    ultima = client.get("/api/rutas").json()[-1]["id"]
+    body = client.get(f"/api/rutas/{ultima}").json()
     assert body["geometriaFuente"] == "osrm"
     assert len(body["geometria"]) > 10
     assert body["paradas"][0]["id"] == "start" and body["paradas"][-1]["id"] == "end"

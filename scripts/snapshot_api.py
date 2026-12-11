@@ -1,8 +1,8 @@
 """Instantáneas de la API de Rutia para la demo estática (GitHub Pages).
 
 Arranca la API local (o usa una ya en marcha con --api), descarga cada respuesta GET que usa la web
-en español, inglés y catalán, y unos escenarios precalculados del Planificador, y lo guarda todo en
-demo-api/. La web compilada con `npm run build:pages` lee esos ficheros en lugar de llamar a /api.
+en español, inglés y catalán, y unos escenarios precalculados (del Planificador, de entrenamiento y
+la plantilla CSV importada), y lo guarda todo en demo-api/. La web compilada con `npm run build:pages` lee esos ficheros en lugar de llamar a /api.
 
 Uso, desde la raíz del proyecto (solo usa la biblioteca estándar de Python 3.10+):
 
@@ -12,9 +12,11 @@ Uso, desde la raíz del proyecto (solo usa la biblioteca estándar de Python 3.1
 
 Formato, sin pérdida (lo deshace src/demo/consultas.ts):
 - una lista de objetos con las mismas claves → {"$cols": [claves], "$rows": [[valores], …]};
-- un trazado (geometria, geometriaVuelta, path) → {"$p6": polilínea con 6 decimales};
+- un trazado (geometria, geometriaVuelta, path y cada línea de lineas) → {"$p6": polilínea con 6 decimales};
 - el detalle de una ruta se guarda una vez (rutas/R-01.json) y, por idioma, solo las claves que
-  cambian al traducir (en/rutas/R-01.json: paradas, alerta);
+  cambian al traducir (en/rutas/R-01.json: paradas, alerta); los escenarios (escenarios/), igual;
+- la comparación de cada ruta con un navegador (comparar/), la flota mínima, el riesgo y el
+  aprendizaje no dependen del idioma;
 - pedidos y productos no dependen del idioma: un listado completo (la web filtra, ordena y pagina)
   y un fichero por ficha (los productos sin pedidos se montan con su fila del listado).
 Al terminar, scripts/verify_demo_api.mjs compara lo guardado con la API real.
@@ -41,10 +43,11 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 SALIDA = ROOT / "demo-api"
-VERSION = 1
+VERSION = 2
 IDIOMAS = ("es", "en", "ca")
 POR_IDIOMA = ("resumen", "rutas", "calidad", "conductores", "modelo", "evaluacion")
 TRAZADOS = {"geometria", "geometriaVuelta", "path"}
+LISTAS_DE_TRAZADOS = {"lineas"}
 
 # Campos del formulario del Planificador (src/Planner.tsx) y la escala con la que se muestran.
 CAMPOS = {"flota": 1, "conductores": 1, "palets_por_camion": 1, "unidades_por_palet": 1, "frescura_minima": 100,
@@ -53,6 +56,8 @@ CAMPOS = {"flota": 1, "conductores": 1, "palets_por_camion": 1, "unidades_por_pa
 
 # Escenarios precalculados: cambios sobre el formulario por defecto, en las unidades que ve el usuario.
 # Sus nombres están en src/Planner.tsx (T.presets). «actual» es el formulario sin tocar.
+# coste_km y velocidad_kmh son los supuestos literales del enunciado (sin ellos se envían como null).
+LITERAL = {"coste_km": 1.1, "velocidad_kmh": 70}
 ESCENARIOS = [
     ("actual", {}),
     ("flota-7", {"flota": 7}),
@@ -62,6 +67,21 @@ ESCENARIOS = [
     ("frescura-90", {"frescura_minima": 90}),
     ("gasoleo-180", {"precio_gasoleo": 1.8}),
     ("conductor-32", {"coste_conductor_h": 32}),
+    ("enunciado", LITERAL),
+]
+
+# Escenarios de entrenamiento: el formulario por defecto de src/Scenarios.tsx y los cambios de cada uno
+# (sus nombres, en T.presets). El plazo objetivo no cambia el plan: la web lo aplica a la curva de flota.
+PLAN_ESCENARIO = {"flota": 10, "conductores": 14, "objetivo_dias": 7, "coste_km": None, "velocidad_kmh": None}
+GENERAR = {**PLAN_ESCENARIO, "pedidos": 500, "lineas_media": 100, "max_unidades": 500, "destinos_extra": 100,
+           "semilla": 2026, "extranjeros": True}
+ENTRENAMIENTO = [
+    ("enunciado", {}),
+    ("pedidos-1000", {"pedidos": 1000}),
+    ("pedidos-100", {"pedidos": 100}),
+    ("flota-40", {"flota": 40, "conductores": 56}),
+    ("espana", {"extranjeros": False}),
+    ("literal", LITERAL),
 ]
 
 
@@ -81,6 +101,10 @@ class Api:
         except HTTPError as error:
             texto = error.read().decode("utf-8")
             return error.code, json.loads(texto) if texto else None
+
+    def texto(self, path: str) -> str:
+        with urlopen(f"{self.base}/api{path}", timeout=60) as res:
+            return res.read().decode("utf-8")
 
     def get(self, path: str, idioma: str = "es"):
         status, body = self.pedir(path, idioma)
@@ -162,6 +186,8 @@ def empaquetar(valor, clave: str | None = None):
     if isinstance(valor, list):
         if clave in TRAZADOS and (linea := polilinea(valor)) is not None:
             return {"$p6": linea}
+        if clave in LISTAS_DE_TRAZADOS and all(isinstance(x, list) for x in valor):
+            return [empaquetar(x, "path") for x in valor]
         if len(valor) >= 2 and all(isinstance(x, dict) for x in valor):
             claves = list(valor[0])
             if all(list(x) == claves for x in valor):
@@ -214,16 +240,19 @@ def iguales(a, b) -> bool:
 escritos = {"ficheros": 0, "bytes": 0}
 
 
+def guardar_texto(relativa: str, texto: str) -> None:
+    destino = SALIDA / relativa
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(texto, encoding="utf-8", newline="\n")
+    escritos["ficheros"] += 1
+    escritos["bytes"] += len(texto.encode("utf-8"))
+
+
 def guardar(relativa: str, datos) -> None:
     empaquetado = empaquetar(datos)
     if not iguales(desempaquetar(empaquetado), datos):
         raise AssertionError(f"El formato compacto pierde datos en {relativa}")
-    destino = SALIDA / relativa
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    texto = json.dumps(empaquetado, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    destino.write_text(texto, encoding="utf-8", newline="\n")
-    escritos["ficheros"] += 1
-    escritos["bytes"] += len(texto.encode("utf-8"))
+    guardar_texto(relativa, json.dumps(empaquetado, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
 
 
 # ---------------------------------------------------------------- instantánea
@@ -239,7 +268,28 @@ def cuerpo_formulario(formulario: dict) -> dict:
     for clave, escala in CAMPOS.items():
         valor = formulario[clave] / escala
         cuerpo[clave] = int(valor) if float(valor).is_integer() else valor
-    return cuerpo
+    return {**cuerpo, **{clave: formulario.get(clave) for clave in LITERAL}}
+
+
+def filas_csv(texto: str) -> list[dict]:
+    """Las filas que envía la web al leer la plantilla (leerCsv de src/Scenarios.tsx)."""
+    cabecera, *lineas = [linea.split(";") for linea in texto.strip().split("\n")]
+    claves = [c.strip().lower() for c in cabecera]
+    return [{c: v.strip() for c, v in zip(claves, linea, strict=True)} for linea in lineas]
+
+
+def guardar_escenario(api: Api, eid: str, ruta: str, cuerpo: dict) -> None:
+    """Escenario resuelto: los datos una vez y, por idioma, solo lo traducido (los tiempos, los primeros)."""
+    respuestas = {}
+    for idioma in IDIOMAS:
+        status, respuestas[idioma] = api.pedir(ruta, idioma, cuerpo)
+        if status != 200:
+            raise RuntimeError(f"POST {ruta} ({eid}) [{idioma}] respondió {status}: {respuestas[idioma]}")
+    base = respuestas["es"]
+    guardar(f"escenarios/{eid}.json", base)
+    for idioma in IDIOMAS[1:]:
+        guardar(f"{idioma}/escenarios/{eid}.json",
+                {k: v for k, v in respuestas[idioma].items() if k != "tiempos" and not iguales(v, base[k])})
 
 
 def esperar_evaluacion(api: Api) -> None:
@@ -295,7 +345,13 @@ def instantanea(api: Api) -> None:
             if list(traducida) != list(base):
                 raise RuntimeError(f"/rutas/{rid} [{idioma}] no tiene las mismas claves que en español")
             guardar(f"{idioma}/rutas/{rid}.json", {k: v for k, v in traducida.items() if not iguales(v, base[k])})
-    print(f"  {len(ids_rutas)} rutas", flush=True)
+        guardar(f"comparar/{rid}.json", api.get(f"/rutas/{quote(rid)}/comparar"))
+    print(f"  {len(ids_rutas)} rutas, con su comparación", flush=True)
+
+    # Flota mínima (la web aplica el plazo objetivo), riesgo y aprendizaje.
+    guardar("flota.json", api.get("/flota?objetivo=7"))
+    for nombre in ("incertidumbre", "aprendizaje"):
+        guardar(f"{nombre}.json", api.get(f"/{nombre}"))
 
     # Pedidos y productos (no dependen del idioma).
     pedidos = listado_completo(api, "pedidos", "codigo")
@@ -324,6 +380,18 @@ def instantanea(api: Api) -> None:
         escenarios.append({"id": eid, "cambios": cambios, "cuerpo": cuerpo})
     print(f"  {len(escenarios)} escenarios del Planificador", flush=True)
 
+    # Escenarios de entrenamiento y la plantilla CSV importada tal cual.
+    entrenamiento = []
+    for eid, cambios in ENTRENAMIENTO:
+        cuerpo = {**GENERAR, **cambios}
+        guardar_escenario(api, eid, "/escenarios/generar", cuerpo)
+        entrenamiento.append({"id": eid, "cuerpo": cuerpo})
+    plantilla = api.texto("/escenarios/plantilla")
+    filas = filas_csv(plantilla)
+    guardar_texto("escenarios/plantilla.csv", plantilla)
+    guardar_escenario(api, "plantilla", "/escenarios/importar", {**PLAN_ESCENARIO, "filas": filas})
+    print(f"  {len(entrenamiento)} escenarios de entrenamiento y la plantilla CSV", flush=True)
+
     guardar("indice.json", {
         "version": VERSION,
         "generado": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
@@ -331,6 +399,8 @@ def instantanea(api: Api) -> None:
         "matriz": salud["matriz"],
         "rutas": ids_rutas,
         "escenarios": escenarios,
+        "entrenamiento": entrenamiento,
+        "importacion": {"cuerpo": PLAN_ESCENARIO, "filas": filas},
     })
     print(f"Guardado en {SALIDA.relative_to(ROOT)}: {escritos['ficheros']} ficheros, "
           f"{escritos['bytes'] / 1e6:.1f} MB", flush=True)

@@ -14,6 +14,7 @@ const T = textos({
     pedido: (x: string) => `No existe el pedido ${x}`,
     producto: (x: string) => `No existe el producto ${x}`,
     escenario: 'Esta demo estática solo trae los escenarios precalculados. Para calcular otros valores, arranca la API local de Rutia.',
+    importar: 'Esta demo estática solo puede importar la plantilla sin cambios, con 10 camiones y 14 conductores. Para planificar otro CSV, arranca la API local de Rutia.',
   },
   en: {
     sinDatos: 'The demo data could not be loaded. Check your connection and try again.',
@@ -22,6 +23,7 @@ const T = textos({
     pedido: (x: string) => `Order ${x} does not exist`,
     producto: (x: string) => `Product ${x} does not exist`,
     escenario: 'This static demo only includes the precomputed scenarios. To calculate other values, start the local Rutia API.',
+    importar: 'This static demo can only import the unmodified template, with 10 trucks and 14 drivers. To plan another CSV, start the local Rutia API.',
   },
   ca: {
     sinDatos: 'No s’han pogut carregar les dades de la demo. Comprova la connexió i torna-ho a provar.',
@@ -30,6 +32,7 @@ const T = textos({
     pedido: (x: string) => `No existeix la comanda ${x}`,
     producto: (x: string) => `No existeix el producte ${x}`,
     escenario: 'Aquesta demo estàtica només inclou els escenaris precalculats. Per calcular altres valors, engega l’API local de Rutia.',
+    importar: 'Aquesta demo estàtica només pot importar la plantilla sense canvis, amb 10 camions i 14 conductors. Per planificar un altre CSV, engega l’API local de Rutia.',
   },
 });
 
@@ -61,6 +64,7 @@ export async function pedirDemo<T>(path: string, idioma: Idioma, init?: RequestI
       : error.motivo === 'pedido' ? t.pedido(error.dato)
       : error.motivo === 'producto' ? t.producto(error.dato)
       : error.motivo === 'escenario' ? t.escenario
+      : error.motivo === 'importar' ? t.importar
       : error.motivo === 'texto' ? error.dato
       : t.codigo(error.status);
     throw new ApiError(mensaje, error.status);

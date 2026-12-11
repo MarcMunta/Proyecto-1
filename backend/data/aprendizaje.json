@@ -1,0 +1,205 @@
+{
+  "generado": "2026-12-10T13:37:01",
+  "segundos": 48.8,
+  "diseno": {
+    "sinteticos": 12,
+    "pedidos_sinteticos": 60,
+    "reales_entrenamiento": 18,
+    "reales_prueba": 12,
+    "pedidos_reales": 40,
+    "semilla": 7
+  },
+  "experiencia": {
+    "entrenamiento": 30,
+    "sinteticos": 12,
+    "reales": 18,
+    "prueba": 12,
+    "pedidosEntrenamiento": 1440
+  },
+  "rejilla": [
+    {
+      "lambda": 0.5,
+      "mu": 0.0,
+      "entrenamientoPct": -0.478
+    },
+    {
+      "lambda": 0.5,
+      "mu": 0.2,
+      "entrenamientoPct": -0.537
+    },
+    {
+      "lambda": 0.5,
+      "mu": 0.4,
+      "entrenamientoPct": -0.653
+    },
+    {
+      "lambda": 0.5,
+      "mu": 0.6,
+      "entrenamientoPct": -0.581
+    },
+    {
+      "lambda": 0.6,
+      "mu": 0.0,
+      "entrenamientoPct": -0.527
+    },
+    {
+      "lambda": 0.6,
+      "mu": 0.2,
+      "entrenamientoPct": -0.634
+    },
+    {
+      "lambda": 0.6,
+      "mu": 0.4,
+      "entrenamientoPct": -0.746
+    },
+    {
+      "lambda": 0.6,
+      "mu": 0.6,
+      "entrenamientoPct": -0.598
+    },
+    {
+      "lambda": 0.7,
+      "mu": 0.0,
+      "entrenamientoPct": -0.587
+    },
+    {
+      "lambda": 0.7,
+      "mu": 0.2,
+      "entrenamientoPct": -0.538
+    },
+    {
+      "lambda": 0.7,
+      "mu": 0.4,
+      "entrenamientoPct": -0.594
+    },
+    {
+      "lambda": 0.7,
+      "mu": 0.6,
+      "entrenamientoPct": -0.32
+    },
+    {
+      "lambda": 0.8,
+      "mu": 0.0,
+      "entrenamientoPct": -0.298
+    },
+    {
+      "lambda": 0.8,
+      "mu": 0.2,
+      "entrenamientoPct": -0.456
+    },
+    {
+      "lambda": 0.8,
+      "mu": 0.4,
+      "entrenamientoPct": -0.448
+    },
+    {
+      "lambda": 0.8,
+      "mu": 0.6,
+      "entrenamientoPct": -0.134
+    },
+    {
+      "lambda": 0.9,
+      "mu": 0.0,
+      "entrenamientoPct": -0.338
+    },
+    {
+      "lambda": 0.9,
+      "mu": 0.2,
+      "entrenamientoPct": -0.451
+    },
+    {
+      "lambda": 0.9,
+      "mu": 0.4,
+      "entrenamientoPct": -0.453
+    },
+    {
+      "lambda": 0.9,
+      "mu": 0.6,
+      "entrenamientoPct": -0.181
+    },
+    {
+      "lambda": 1.0,
+      "mu": 0.0,
+      "entrenamientoPct": 0.0
+    },
+    {
+      "lambda": 1.0,
+      "mu": 0.2,
+      "entrenamientoPct": -0.249
+    },
+    {
+      "lambda": 1.0,
+      "mu": 0.4,
+      "entrenamientoPct": -0.47
+    },
+    {
+      "lambda": 1.0,
+      "mu": 0.6,
+      "entrenamientoPct": -0.03
+    },
+    {
+      "lambda": 1.1,
+      "mu": 0.0,
+      "entrenamientoPct": 0.099
+    },
+    {
+      "lambda": 1.1,
+      "mu": 0.2,
+      "entrenamientoPct": 0.025
+    },
+    {
+      "lambda": 1.1,
+      "mu": 0.4,
+      "entrenamientoPct": -0.372
+    },
+    {
+      "lambda": 1.1,
+      "mu": 0.6,
+      "entrenamientoPct": -0.284
+    },
+    {
+      "lambda": 1.2,
+      "mu": 0.0,
+      "entrenamientoPct": 0.77
+    },
+    {
+      "lambda": 1.2,
+      "mu": 0.2,
+      "entrenamientoPct": -0.084
+    },
+    {
+      "lambda": 1.2,
+      "mu": 0.4,
+      "entrenamientoPct": -0.262
+    },
+    {
+      "lambda": 1.2,
+      "mu": 0.6,
+      "entrenamientoPct": -0.101
+    }
+  ],
+  "mejorEntrenamiento": {
+    "lambda": 0.6,
+    "mu": 0.4,
+    "entrenamientoPct": -0.746
+  },
+  "prueba": {
+    "escenarios": 12,
+    "mejoraPct": 0.26,
+    "gana": 6,
+    "empata": 3,
+    "pierde": 3,
+    "pValor": 0.1504
+  },
+  "real": {
+    "pedidos": 133,
+    "costeClasico": 67623.08,
+    "costeAprendido": 67510.96,
+    "mejoraPct": 0.166
+  },
+  "adoptado": true,
+  "elegido": {
+    "lambda": 0.6,
+    "mu": 0.4
+  }
+}

@@ -114,6 +114,41 @@ export interface RutaDetalle extends RutaResumen {
   tramos: { steps: Paso[] }[];
 }
 
+/** Rutia, el orden de un navegador (tipo Google Maps) y un camión por pedido, con el mismo simulador. */
+export type MetodoComparado = 'rutia' | 'navegador' | 'directo';
+
+export interface TotalesComparados {
+  camiones: number;
+  km: number;
+  horas: number;
+  horasConduccion: number;
+  litros: number;
+  coste: number;
+  frescuraMin: number;
+  frescuraMedia: number;
+  pausas: number;
+  noches: number;
+  /** Todas las entregas llegan con la frescura mínima exigida. */
+  factible: boolean;
+}
+
+export interface OpcionComparada extends TotalesComparados {
+  /** Entregas en el orden de esta opción. */
+  paradas: { pedido: string; municipio: string; lat: number; lon: number; frescura: number }[];
+  /** Trazado por carretera [lon, lat]; vacío para Rutia, que ya está en el mapa. */
+  lineas: [number, number][][];
+}
+
+export interface ComparacionRuta {
+  ruta: string;
+  /** El navegador elige el mismo orden de paradas que Rutia. */
+  mismoOrden: boolean;
+  base: [number, number];
+  opciones: Record<MetodoComparado, OpcionComparada>;
+  /** Las tres opciones aplicadas a todas las rutas del plan. */
+  plan: Record<MetodoComparado, TotalesComparados> & { rutas: number; rutasDistintas: number };
+}
+
 export interface Totales {
   rutas: number;
   km: number;
@@ -224,6 +259,8 @@ export interface LineaPedido {
 
 export interface PedidoDetalle extends PedidoFila {
   entregas: Entrega[];
+  /** Lectura literal del enunciado: cuándo estaría fabricado, cuándo caducaría y el margen (negativo: no llega). */
+  caducidadLiteral: { listo: string; caduca: string; margenDias: number };
   lineasDetalle: LineaPedido[];
   categorias: { categoria: string; unidades: number; lineas: number; fabricacion_dias: number; caducidad_dias: number }[];
 }
@@ -362,7 +399,135 @@ export interface Modelo extends Ficha {
 
 export type Escenario = Partial<Pick<Parametros,
   'flota' | 'conductores' | 'palets_por_camion' | 'unidades_por_palet' | 'frescura_minima' | 'precio_gasoleo'
-  | 'consumo_vacio_l_100km' | 'consumo_lleno_l_100km' | 'frio_l_h' | 'coste_conductor_h'>>;
+  | 'consumo_vacio_l_100km' | 'consumo_lleno_l_100km' | 'frio_l_h' | 'coste_conductor_h'>> & {
+  /** Supuestos literales del enunciado: el kilómetro cuesta siempre lo mismo… */
+  coste_km?: number | null;
+  /** …y el camión va siempre a la misma velocidad media. */
+  velocidad_kmh?: number | null;
+};
+
+// ---------- Flota mínima (/api/flota) ----------
+export interface PuntoFlota {
+  camiones: number;
+  conductores: number;
+  inversion: number;
+  /** false: con tan pocos camiones el cuadrante no cabe en un año. */
+  cabe: boolean;
+  /** Plazo de entrega desde que el pedido está fabricado, en días (peor pedido / media). */
+  plazoMaxDias?: number;
+  plazoMedioDias?: number;
+  /** Desde que el cliente hace el pedido (incluye la fabricación). */
+  desdePedidoMaxDias?: number | null;
+  esperaMediaDias?: number;
+  esperaMaxDias?: number;
+  ultimaLlegada?: string;
+}
+
+export interface Flota {
+  rutas: number;
+  inversionCamion: number;
+  conductoresPorCamion: number;
+  objetivoDias: number;
+  actual: PuntoFlota;
+  puntos: PuntoFlota[];
+  /** La flota más pequeña que entrega todo dentro del objetivo (null si ninguna lo consigue). */
+  minima: PuntoFlota | null;
+  /** La flota con la que ya no espera ninguna ruta. */
+  menorPlazo: PuntoFlota;
+  plazoMinimoPosible: number;
+}
+
+// ---------- Incertidumbre (/api/incertidumbre) ----------
+export interface RiesgoRuta {
+  id: string;
+  frescuraPlan: number;
+  probBajoUmbral: number;
+  frescuraP5: number;
+  probNocheExtra: number;
+  retrasoMedioH: number;
+  retrasoP95H: number;
+  costeP95: number;
+  costePlan: number;
+}
+
+export interface Riesgo {
+  diseno: { muestras: number; sesgo: number; sigma_tramo: number; prob_incidencia: number; incidenciaH: [number, number]; sigma_descarga: number; semilla: number };
+  plan: {
+    coste: number; costeMedio: number; costeP5: number; costeP50: number; costeP95: number; sobrecosteMedioPct: number;
+    probAlgunaBajoUmbral: number; entregasBajoUmbralMedia: number; entregas: number; nochesExtraMedia: number;
+    frescuraMinP5: number; frescuraMinPlan: number; frescuraMinima: number;
+    /** [desde, hasta, muestras] */
+    histograma: [number, number, number][];
+  };
+  rutas: RiesgoRuta[];
+}
+
+// ---------- Aprendizaje (/api/aprendizaje) ----------
+export interface Aprendizaje {
+  generado: string;
+  segundos: number;
+  experiencia: { entrenamiento: number; sinteticos: number; reales: number; prueba: number; pedidosEntrenamiento: number };
+  rejilla: { lambda: number; mu: number; entrenamientoPct: number }[];
+  mejorEntrenamiento: { lambda: number; mu: number; entrenamientoPct: number };
+  prueba: { escenarios: number; mejoraPct: number; gana: number; empata: number; pierde: number; pValor: number };
+  real: { pedidos: number; costeClasico: number; costeAprendido: number; mejoraPct: number };
+  adoptado: boolean;
+  elegido: { lambda: number; mu: number };
+  activo: { lambda: number; mu: number };
+}
+
+// ---------- Escenarios de entrenamiento o reales (/api/escenarios) ----------
+export interface ParametrosEscenario {
+  flota: number;
+  conductores: number;
+  objetivo_dias: number;
+  coste_km?: number | null;
+  velocidad_kmh?: number | null;
+}
+
+export interface PeticionEscenario extends ParametrosEscenario {
+  pedidos: number;
+  lineas_media: number;
+  max_unidades: number;
+  extranjeros: boolean;
+  destinos_extra: number;
+  semilla: number;
+}
+
+export type AvisoEscenario =
+  | { tipo: 'pedido_mayor_que_camion'; pedido: number; unidades: number; palets: number; cargas: number }
+  | { tipo: 'plantilla_insuficiente' }
+  | { tipo: 'rutas_infactibles'; rutas: number };
+
+export interface ResultadoEscenario {
+  origen: 'generado' | 'importado';
+  datos: {
+    pedidos: number; lineas: number; unidades: number; lineasMedia: number; maxUnidadesLinea: number; palets: number;
+    destinos: number; capitales: number; paises: Record<string, number>; importe: number;
+  };
+  matriz: string;
+  plan: {
+    rutas: number; km: number; coste: number; litros: number; co2Kg: number; noches: number; horasConduccion: number;
+    ocupacionMedia: number; frescuraMin: number; frescuraMedia: number; entregas: number; infactibles: number;
+    primeraSalida: string; ultimaLlegada?: string | null;
+  };
+  sinOptimizar: { rutas: number; km: number; coste: number };
+  ahorroPct: number;
+  convergencia: { fase: string; coste: number; rutas: number }[];
+  cumplimiento: Regla[];
+  porPais: { pais: string; pedidos: number; destinos: number; frescuraMin: number; frescuraMedia: number }[];
+  flota: Flota;
+  tiempos: Record<'preparacion' | 'clarkeWright' | 'vnd' | 'cuadrante' | 'flota' | 'total', number>;
+  avisos: AvisoEscenario[];
+  mapa: {
+    base: [number, number];
+    destinos: { id: number; nombre: string; pais: string; capital: boolean; at: [number, number] }[];
+    rutas: [number, number][][];
+  };
+}
+
+/** Error de una fila del CSV importado: el motivo es una clave que la web traduce. */
+export interface ErrorImportacion { fila: number; campo: string; motivo: string }
 
 export interface Simulacion extends Ficha {
   actual: Ficha;
@@ -434,7 +599,8 @@ export interface Evaluacion {
 interface EvaluacionPendiente { estado: 'calculando'; progreso: string | null }
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  /** `detalle`: el cuerpo de error de la API cuando no es un texto (por ejemplo, la lista de filas inválidas). */
+  constructor(message: string, readonly status: number, readonly detalle?: unknown) {
     super(message);
   }
 }
@@ -463,6 +629,12 @@ export const ESTATICO = import.meta.env.VITE_RUTIA_STATIC === '1';
 /** Escenario del Planificador ya calculado en la demo estática (cambios en las unidades del formulario). */
 export interface EscenarioDemo { id: string; cambios: Record<string, number> }
 
+/** Escenario de entrenamiento ya calculado en la demo estática: la petición completa que lo genera. */
+export interface EntrenamientoDemo { id: string; cuerpo: PeticionEscenario }
+
+/** Plantilla CSV de los escenarios importados. */
+export const URL_PLANTILLA = ESTATICO ? `${import.meta.env.BASE_URL}demo-api/escenarios/plantilla.csv` : '/api/escenarios/plantilla';
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const idioma = idiomaActual();
   if (ESTATICO) return (await import('./demo/estatico')).pedirDemo<T>(path, idioma, init);
@@ -480,7 +652,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const detail = typeof body?.detail === 'string' ? body.detail
       : response.status >= 500 ? errores.sinConexion
       : errores.codigo(response.status);
-    throw new ApiError(detail, response.status);
+    throw new ApiError(detail, response.status, body?.detail);
   }
   return response.json() as Promise<T>;
 }
@@ -501,6 +673,20 @@ export function get<T>(path: string): Promise<T> {
 
 export function simular(escenario: Escenario, signal?: AbortSignal) {
   return request<Simulacion>('/plan/simular', { method: 'POST', body: JSON.stringify(escenario), signal });
+}
+
+export function generarEscenario(peticion: PeticionEscenario, signal?: AbortSignal) {
+  return request<ResultadoEscenario>('/escenarios/generar', { method: 'POST', body: JSON.stringify(peticion), signal });
+}
+
+export function importarEscenario(filas: Record<string, string>[], parametros: ParametrosEscenario, signal?: AbortSignal) {
+  return request<ResultadoEscenario>('/escenarios/importar', { method: 'POST', body: JSON.stringify({ ...parametros, filas }), signal });
+}
+
+/** Errores por fila de una importación rechazada (422), o null si el error es de otro tipo. */
+export function erroresImportacion(error: ApiError): ErrorImportacion[] | null {
+  const detalle = error.detalle as { errores?: ErrorImportacion[] } | undefined;
+  return Array.isArray(detalle?.errores) ? detalle.errores : null;
 }
 
 export function query(params: Record<string, string | number | boolean | undefined>) {

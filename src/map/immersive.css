@@ -316,3 +316,72 @@
 @media (prefers-reduced-motion: reduce) {
   .route-picker-chevron { transition: none; }
 }
+
+/* ---------- Comparar la ruta con un navegador y sin planificar ---------- */
+.map-compare { margin-block-start: 8px; }
+.route-compare { display: grid; gap: 12px; padding: 4px 4px 8px; }
+.compare-options { display: grid; gap: 2px; }
+.compare-options button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.compare-options button:hover { background: var(--land-soft); }
+.compare-options button[aria-checked='true'] { background: var(--route-wash); box-shadow: inset 0 0 0 1.5px var(--route-soft); }
+.compare-options button:focus-visible { outline-offset: -2px; }
+.compare-options strong { display: block; font-size: .88rem; font-weight: 650; line-height: 1.25; }
+.compare-options small { display: block; color: var(--ink-2); font-size: .75rem; line-height: 1.3; }
+.compare-swatch { display: inline-block; flex: none; inline-size: 22px; border-block-start: 4px solid var(--route); border-radius: 2px; }
+.compare-swatch--navegador { border-block-start: 3px dashed #c2410c; }
+.compare-swatch--directo { border-block-start: 3px dashed #1c5a90; }
+.compare-table { inline-size: 100%; border-collapse: collapse; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.compare-table th, .compare-table td { padding: 5px 4px; text-align: end; white-space: nowrap; }
+.compare-table thead th { color: var(--ink-2); font-weight: 650; white-space: normal; line-height: 1.2; vertical-align: bottom; }
+.compare-table tbody th { color: var(--ink-2); font-weight: 600; text-align: start; }
+.compare-table tbody tr + tr { box-shadow: 0 -1px 0 var(--line); }
+.compare-table [data-active] { background: var(--route-wash); color: var(--ink); font-weight: 750; }
+.compare-verdict { display: grid; gap: 6px; font-size: .82rem; line-height: 1.4; }
+.compare-verdict p:first-child { font-weight: 650; }
+.compare-order { display: grid; gap: 6px; font-size: .78rem; line-height: 1.35; }
+.compare-order dt { color: var(--ink-2); font-weight: 600; }
+.compare-links { display: flex; align-items: flex-start; gap: 6px; font-size: .82rem; line-height: 1.4; }
+.compare-links svg { flex: none; margin-block-start: 2px; color: var(--water-ink); }
+.compare-links a { color: var(--water-ink); font-weight: 650; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--water-ink) 35%, transparent); text-underline-offset: 3px; }
+.compare-links a:hover { text-decoration-color: currentColor; }
+.compare-note { color: var(--ink-2); font-size: .75rem; line-height: 1.4; }
+.compare-plan { display: grid; gap: 8px; padding-block-start: 10px; box-shadow: 0 -1px 0 var(--line); }
+.compare-plan h3 { font-size: .86rem; font-weight: 750; }
+.compare-plan dl { display: grid; gap: 4px; font-size: .8rem; }
+.compare-plan dl > div { display: flex; justify-content: space-between; gap: 8px; }
+.compare-plan dt { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.compare-plan dd { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.compare-plan dd small { color: var(--alert); font-weight: 650; }
+.compare-plan p { color: var(--ink-2); font-size: .78rem; line-height: 1.4; }
+.map-compare-badge {
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: .72rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .25);
+  pointer-events: none;
+}
+.map-compare-badge--navegador { background: #c2410c; }
+.map-compare-badge--directo { background: #1c5a90; }
+/* Like the route's own stop numbers, the alternative's order hides at globe zoom. */
+.map-engine[data-world-view] .map-compare-badge { display: none; }

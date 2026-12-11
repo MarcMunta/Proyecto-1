@@ -5,6 +5,7 @@ import { contar, euros, fechaHora, km, num, pct, pValor } from './format';
 import { textos, useTextos } from './i18n';
 import { Code, DataTable, Fact, Failure, Loading, PageTitle, Status, StripHead } from './ui';
 import './evaluation.css';
+import { LearningSection } from './Insights';
 
 /* Evaluación del modelo: Rutia frente a cinco métodos en escenarios sacados de los pedidos reales.
    Los gráficos se dibujan a mano en SVG al ancho real del panel, así el texto nunca se encoge. */
@@ -205,7 +206,7 @@ const T = textos({
         ? (nemenyi ? ', pero Nemenyi y Wilcoxon la confirman.' : ': Wilcoxon la confirma, pero Nemenyi no llega a separarlos.')
         : ' y no es significativa.'}`,
       l5: 'El gasto de gasóleo sale de un modelo físico sencillo, lineal con la carga y con el equipo de frío aparte, con valores típicos de un tráiler frigorífico. No está medido en esta flota: sin telemetría de los camiones no se puede calibrar.',
-      l6: 'El modelo no simula tráfico, averías ni retrasos en la carga: el plan supone que cada tramo dura lo previsto.',
+      l6: 'El plan se calcula con tiempos previstos; el tráfico, las incidencias y las descargas inciertas se miden aparte con 300 simulaciones de Monte Carlo (Planificador → Riesgo del plan), no se optimizan dentro del modelo.',
       generado: 'Generado', semilla: 'Semilla aleatoria', remuestreos: 'Remuestreos bootstrap', datos: 'Datos', codigo: 'Código',
     },
   },
@@ -402,7 +403,7 @@ const T = textos({
         ? (nemenyi ? ', but Nemenyi and Wilcoxon confirm it.' : ': Wilcoxon confirms it, but Nemenyi cannot quite separate them.')
         : ' and is not significant.'}`,
       l5: 'Diesel consumption comes from a simple physical model, linear in load, with the refrigeration unit accounted for separately, using typical values for a refrigerated trailer. It has not been measured on this fleet: without telemetry from the lorries it cannot be calibrated.',
-      l6: 'The model does not simulate traffic, breakdowns or loading delays: the plan assumes each leg takes as long as expected.',
+      l6: 'The plan is computed with planned times; traffic, incidents and uncertain unloading are measured separately with 300 Monte Carlo simulations (AI planner → Plan risk), not optimised inside the model.',
       generado: 'Generated', semilla: 'Random seed', remuestreos: 'Bootstrap resamples', datos: 'Data', codigo: 'Code',
     },
   },
@@ -599,7 +600,7 @@ const T = textos({
         ? (nemenyi ? ', però Nemenyi i Wilcoxon la confirmen.' : ': Wilcoxon la confirma, però Nemenyi no arriba a separar-los.')
         : ' i no és significativa.'}`,
       l5: 'La despesa de gasoil surt d’un model físic senzill, lineal amb la càrrega i amb l’equip de fred a part, amb valors típics d’un tràiler frigorífic. No està mesurada en aquesta flota: sense telemetria dels camions no es pot calibrar.',
-      l6: 'El model no simula trànsit, avaries ni retards en la càrrega: el pla suposa que cada tram dura el previst.',
+      l6: 'El pla es calcula amb temps previstos; el trànsit, les incidències i les descàrregues incertes es mesuren a part amb 300 simulacions de Monte Carlo (Planificador → Risc del pla), no s’optimitzen dins del model.',
       generado: 'Generat', semilla: 'Llavor aleatòria', remuestreos: 'Remostrejos bootstrap', datos: 'Dades', codigo: 'Codi',
     },
   },
@@ -639,14 +640,14 @@ function barra(base: number, fin: number, y: number, alto: number, radio = 4) {
 }
 
 /** Columna vertical desde la línea base `y0` hasta `y1`, redondeada arriba. */
-function columna(x: number, ancho: number, y0: number, y1: number, radio = 4) {
+export function columna(x: number, ancho: number, y0: number, y1: number, radio = 4) {
   const alto = y0 - y1;
   if (alto < 0.5 || ancho <= 0) return '';
   const r = Math.min(radio, alto, ancho / 2);
   return `M${x},${y0}V${y1 + r}A${r},${r} 0 0 1 ${x + r},${y1}H${x + ancho - r}A${r},${r} 0 0 1 ${x + ancho},${y1 + r}V${y0}Z`;
 }
 
-function useAncho<T extends HTMLElement>() {
+export function useAncho<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [ancho, setAncho] = useState(0);
   useLayoutEffect(() => {
@@ -661,15 +662,15 @@ function useAncho<T extends HTMLElement>() {
   return [ref, ancho] as const;
 }
 
-const puntero = (event: ReactPointerEvent<Element>) => {
+export const puntero = (event: ReactPointerEvent<Element>) => {
   const box = event.currentTarget.getBoundingClientRect();
   return { x: event.clientX - box.left, y: event.clientY - box.top };
 };
 
-type Tip = { x: number; y: number; contenido: ReactNode };
+export type Tip = { x: number; y: number; contenido: ReactNode };
 
 /** Ficha flotante del gráfico. Solo complementa: todos los datos están también en la tabla. */
-function ChartTip({ tip, ancho }: { tip: Tip | null; ancho: number }) {
+export function ChartTip({ tip, ancho }: { tip: Tip | null; ancho: number }) {
   if (!tip) return null;
   const izquierda = tip.x > ancho * 0.55;
   const debajo = tip.y < 96;
@@ -683,7 +684,7 @@ function ChartTip({ tip, ancho }: { tip: Tip | null; ancho: number }) {
   );
 }
 
-function Datos({ children }: { children: ReactNode }) {
+export function Datos({ children }: { children: ReactNode }) {
   const t = useTextos(T);
   return (
     <details className="chart-data">
@@ -738,6 +739,7 @@ function Informe({ datos }: { datos: Evaluacion }) {
       </div>
       <Sensibilidad datos={datos} />
       <Estres datos={datos} />
+      <LearningSection />
       <Limites datos={datos} />
     </div>
   );

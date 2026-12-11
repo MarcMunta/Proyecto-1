@@ -14,14 +14,16 @@ import { IDIOMAS, textos, useIdioma, useTextos, type Idioma } from './i18n';
 import { Loading, Select } from './ui';
 
 const DrivingView = lazy(() => import('./DrivingView'));
+// La pantalla de escenarios lleva la silueta de la península (118 kB): se carga al abrirla.
+const ScenariosPage = lazy(() => import('./Scenarios').then((m) => ({ default: m.ScenariosPage })));
 
 // Las claves son también las direcciones (#pedidos…): no se traducen.
-const tabs = ['resumen', 'planificador', 'evaluacion', 'rutas', 'pedidos', 'productos', 'calidad'] as const;
+const tabs = ['resumen', 'planificador', 'escenarios', 'evaluacion', 'rutas', 'pedidos', 'productos', 'calidad'] as const;
 type Page = (typeof tabs)[number];
 
 const T = textos({
   es: {
-    tabs: { resumen: 'Plan', planificador: 'Planificador IA', evaluacion: 'Evaluación', rutas: 'Rutas', pedidos: 'Pedidos', productos: 'Productos', calidad: 'Calidad de datos' },
+    tabs: { resumen: 'Plan', planificador: 'Planificador IA', escenarios: 'Escenarios', evaluacion: 'Evaluación', rutas: 'Rutas', pedidos: 'Pedidos', productos: 'Productos', calidad: 'Calidad de datos' },
     titulo: 'Rutia · Plan de reparto',
     saltar: 'Saltar al contenido',
     secciones: 'Secciones',
@@ -31,7 +33,7 @@ const T = textos({
     demo: 'Demo estática', demoDatos: 'datos precalculados',
   },
   en: {
-    tabs: { resumen: 'Plan', planificador: 'AI planner', evaluacion: 'Evaluation', rutas: 'Routes', pedidos: 'Orders', productos: 'Products', calidad: 'Data quality' },
+    tabs: { resumen: 'Plan', planificador: 'AI planner', escenarios: 'Scenarios', evaluacion: 'Evaluation', rutas: 'Routes', pedidos: 'Orders', productos: 'Products', calidad: 'Data quality' },
     titulo: 'Rutia · Delivery plan',
     saltar: 'Skip to content',
     secciones: 'Sections',
@@ -41,7 +43,7 @@ const T = textos({
     demo: 'Static demo', demoDatos: 'precomputed data',
   },
   ca: {
-    tabs: { resumen: 'Pla', planificador: 'Planificador IA', evaluacion: 'Avaluació', rutas: 'Rutes', pedidos: 'Comandes', productos: 'Productes', calidad: 'Qualitat de dades' },
+    tabs: { resumen: 'Pla', planificador: 'Planificador IA', escenarios: 'Escenaris', evaluacion: 'Avaluació', rutas: 'Rutes', pedidos: 'Comandes', productos: 'Productes', calidad: 'Qualitat de dades' },
     titulo: 'Rutia · Pla de repartiment',
     saltar: 'Salta al contingut',
     secciones: 'Seccions',
@@ -201,6 +203,7 @@ export function App() {
         <main key={idioma} ref={main} tabIndex={-1} className={map ? 'page page--map' : 'page'}>
           {page === 'resumen' && <Panel />}
           {page === 'planificador' && <Planner />}
+          {page === 'escenarios' && <Suspense fallback={<Loading />}><ScenariosPage /></Suspense>}
           {page === 'evaluacion' && <EvaluationPage />}
           {page === 'pedidos' && <OrdersPage open={parameter} />}
           {page === 'productos' && <ProductsPage open={parameter} />}

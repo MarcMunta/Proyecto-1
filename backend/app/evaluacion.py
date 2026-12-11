@@ -144,7 +144,9 @@ def barrido(envios: list[Envio], m: Matriz, p: PlanParams, coords: Coords) -> li
 
 
 def clarke_wright(envios: list[Envio], m: Matriz, p: PlanParams) -> list[Recorrido]:
-    return planner.ahorros(envios, directo(envios, m, p), m, p)
+    """Clarke y Wright (1964) tal cual: ahorros clásicos (λ = 1, μ = 0), sin lo aprendido."""
+    clasico = replace(p, ahorro_lambda=1.0, ahorro_mu=0.0)
+    return planner.ahorros(envios, directo(envios, m, clasico), m, clasico)
 
 
 def rutia(envios: list[Envio], m: Matriz, p: PlanParams) -> list[Recorrido]:

@@ -6,6 +6,7 @@ cubren ese hueco y se exponen en la API para que la interfaz los muestre.
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -33,6 +34,25 @@ USER_AGENT = "rutia-academic-prototype/1.0"
 DEPOT = {"id": "base", "nombre": "Base de Mataró", "municipio": "Mataró", "provincia": "Barcelona",
          "lat": 41.5284, "lon": 2.4376}
 
+# Lo que el sistema ha aprendido de la experiencia (módulo `aprendizaje`, script scripts/aprender.py).
+# Se versiona con el código: al reentrenar se reescribe y el siguiente arranque ya planifica con ello.
+APRENDIZAJE = DATA / "aprendizaje.json"
+
+
+def _aprendido() -> dict:
+    try:
+        return json.loads(APRENDIZAJE.read_text(encoding="utf-8"))["elegido"]
+    except (OSError, ValueError, KeyError):
+        return {"lambda": 1.0, "mu": 0.0}   # Clarke-Wright clásico
+
+
+APRENDIDO = _aprendido()
+
+# Inversión en flota propia (precios orientativos de 2026, sin IVA): tractora de unos 100.000 €
+# y semirremolque frigorífico de unos 70.000 €. Solo se usa para valorar la flota mínima.
+INVERSION_CAMION_EUR = 170_000
+CONDUCTORES_POR_CAMION = 1.4   # como el plan base: 14 conductores para 10 camiones
+
 
 @dataclass(frozen=True)
 class PlanParams:
@@ -57,6 +77,14 @@ class PlanParams:
     deposito_l: float = 500.0
     descarga_fija_min: int = 15
     descarga_min_palet: int = 2
+    # Supuestos literales del enunciado («coste por km constante», «velocidad media constante»).
+    # Con None se usa el modelo detallado (gasóleo según carga, horas, dietas y tiempos por carretera).
+    coste_km: float | None = None        # €/km; sustituye a todo el desglose de costes
+    velocidad_kmh: float | None = None   # km/h; los tiempos pasan a ser distancia / velocidad
+    # Forma de los ahorros de Clarke-Wright (Paessens, 1988): s = d(i,0) + d(0,j) − λ·d(i,j) + μ·|d(i,0) − d(0,j)|.
+    # λ = 1, μ = 0 es el algoritmo clásico; los valores por defecto son los aprendidos.
+    ahorro_lambda: float = float(APRENDIDO.get("lambda", 1.0))
+    ahorro_mu: float = float(APRENDIDO.get("mu", 0.0))
 
     @property
     def capacidad(self) -> int:

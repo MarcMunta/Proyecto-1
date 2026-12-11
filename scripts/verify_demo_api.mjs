@@ -3,7 +3,7 @@
 // Usa el mismo código que la web (src/demo/consultas.ts, cargado con el soporte de TypeScript de
 // Node 22.18+ / 23.6+) sobre los ficheros de demo-api/ y compara cada respuesta con la API en marcha:
 // pantallas en los tres idiomas, rutas, fichas, listados con búsquedas, filtros, órdenes y páginas,
-// errores y escenarios del Planificador.
+// errores, comparaciones, flota mínima y escenarios (del Planificador, de entrenamiento e importados).
 //
 //   node scripts/verify_demo_api.mjs --api http://127.0.0.1:8000
 //
@@ -40,12 +40,15 @@ async function demo(ruta, idioma = 'es', cuerpo) {
   }
 }
 
+/** Los tiempos de cálculo de un escenario cambian en cada ejecución: no se comparan. */
+const sinTiempos = (body) => (body && typeof body === 'object' && 'tiempos' in body ? { ...body, tiempos: null } : body);
+
 /** Misma respuesta: mismo código y, si es 200, el mismo JSON (también el orden de las claves). */
 async function comparar(ruta, idioma = 'es', cuerpo) {
   const [real, estatica] = await Promise.all([api(ruta, idioma, cuerpo), demo(ruta, idioma, cuerpo)]);
   comprobadas++;
   const igual = real.status === estatica.status
-    && (real.status !== 200 || JSON.stringify(real.body) === JSON.stringify(estatica.body));
+    && (real.status !== 200 || JSON.stringify(sinTiempos(real.body)) === JSON.stringify(sinTiempos(estatica.body)));
   if (!igual) fallos.push(`${cuerpo ? 'POST' : 'GET'} ${ruta} [${idioma}]: API ${real.status}, demo ${estatica.status}`);
 }
 
@@ -64,6 +67,15 @@ for (const idioma of IDIOMAS) {
   await comparar(`/rutas/${rutas[0].toLowerCase()}`, idioma);
   await comparar('/rutas/R-999', idioma);
 }
+
+// Cada ruta frente a un navegador, flota mínima con varios plazos, riesgo y aprendizaje.
+for (const id of rutas) await comparar(`/rutas/${id}/comparar`);
+await comparar(`/rutas/${rutas[0].toLowerCase()}/comparar`);
+await comparar('/rutas/R-999/comparar');
+await comparar('/flota');
+for (const dias of [1, 3, 5, 7, 10, 14, 7.5, 120, 0, 121, 'abc']) await comparar(`/flota?objetivo=${dias}`);
+await comparar('/incertidumbre');
+await comparar('/aprendizaje');
 
 // Pedidos: fichas, listados y errores.
 const { body: todosPedidos } = await api('/pedidos?tamano=200');
@@ -113,6 +125,27 @@ for (const idioma of IDIOMAS) {
 const otro = await demo('/plan/simular', 'es', JSON.stringify({ ...indice.escenarios[0].cuerpo, flota: 9 }));
 comprobadas++;
 if (otro.status !== 501) fallos.push(`Un escenario sin precalcular debería dar 501 y da ${otro.status}`);
+
+const otroLiteral = await demo('/plan/simular', 'es', JSON.stringify({ ...indice.escenarios[0].cuerpo, coste_km: 2, velocidad_kmh: 70 }));
+comprobadas++;
+if (otroLiteral.status !== 501) fallos.push(`Unos supuestos literales sin precalcular deberían dar 501 y dan ${otroLiteral.status}`);
+
+// Escenarios de entrenamiento (con otros plazos objetivo) y la plantilla CSV importada.
+for (const { cuerpo } of indice.entrenamiento) {
+  for (const idioma of IDIOMAS) await comparar('/escenarios/generar', idioma, JSON.stringify(cuerpo));
+  await comparar('/escenarios/generar', 'es', JSON.stringify({ ...cuerpo, objetivo_dias: 14 }));
+}
+const { cuerpo: parametros, filas } = indice.importacion;
+for (const idioma of IDIOMAS) await comparar('/escenarios/importar', idioma, JSON.stringify({ ...parametros, filas }));
+await comparar('/escenarios/importar', 'es', JSON.stringify({ ...parametros, objetivo_dias: 3, filas }));
+for (const [ruta, cuerpo] of [
+  ['/escenarios/generar', { ...indice.entrenamiento[0].cuerpo, semilla: 1 }],
+  ['/escenarios/importar', { ...parametros, filas: filas.slice(1) }],
+]) {
+  const respuesta = await demo(ruta, 'es', JSON.stringify(cuerpo));
+  comprobadas++;
+  if (respuesta.status !== 501) fallos.push(`${ruta} sin precalcular debería dar 501 y da ${respuesta.status}`);
+}
 
 if (fallos.length) {
   console.error(`demo-api: ${fallos.length} de ${comprobadas} respuestas no coinciden con la API:`);

@@ -22,7 +22,7 @@ function demoEstatica(base: string): Plugin {
       server.middlewares.use(`${base}demo-api`, (req, res, next) => {
         const file = resolve(DEMO_API, `.${decodeURIComponent((req.url ?? '/').split('?')[0])}`);
         if (!file.startsWith(DEMO_API + sep) || !existsSync(file)) return next();
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Type', `${file.endsWith('.csv') ? 'text/csv' : 'application/json'}; charset=utf-8`);
         res.end(readFileSync(file));
       });
     },

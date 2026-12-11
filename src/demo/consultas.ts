@@ -9,7 +9,7 @@
 /** Lee un fichero de demo-api/ (ruta relativa, p. ej. `es/resumen.json`) y devuelve el JSON tal cual. */
 export type Leer = (archivo: string) => Promise<unknown>;
 
-export type MotivoFallo = 'ruta' | 'pedido' | 'producto' | 'escenario' | 'desconocida' | 'parametros' | 'texto';
+export type MotivoFallo = 'ruta' | 'pedido' | 'producto' | 'escenario' | 'importar' | 'desconocida' | 'parametros' | 'texto';
 
 /** Lo que la API habría respondido con un error: la web lo convierte en ApiError con el texto en su idioma. */
 export class FalloDemo extends Error {
@@ -24,12 +24,18 @@ export class FalloDemo extends Error {
   }
 }
 
+/** Cuerpo de una petición POST tal como lo envía el formulario. */
+type Cuerpo = Record<string, number | boolean | null>;
+
 /** Escenario precalculado del Planificador: `cambios` en las unidades del formulario, `cuerpo` tal como lo envía. */
 export interface EscenarioDemo {
   id: string;
   cambios: Record<string, number>;
-  cuerpo: Record<string, number>;
+  cuerpo: Cuerpo;
 }
+
+/** Punto de la curva de flota (los campos que usa la recomendación). */
+interface PuntoFlota { cabe: boolean; plazoMaxDias?: number }
 
 interface Indice {
   version: number;
@@ -37,6 +43,10 @@ interface Indice {
   referencia: string;
   rutas: string[];
   escenarios: EscenarioDemo[];
+  /** Escenarios de entrenamiento (POST /escenarios/generar) ya calculados. */
+  entrenamiento: { id: string; cuerpo: Cuerpo }[];
+  /** La única importación calculada: la plantilla CSV tal cual, con estos parámetros. */
+  importacion: { cuerpo: Cuerpo; filas: Record<string, string>[] };
 }
 
 type Fila = Record<string, unknown>;
@@ -145,6 +155,26 @@ function listar(tabla: Tabla, params: URLSearchParams, ordenPorDefecto: string, 
   return { total: ordenadas.length, pagina, tamano, items: ordenadas.slice((pagina - 1) * tamano, pagina * tamano) };
 }
 
+/** Mismos valores que un cuerpo ya calculado (null = supuesto sin usar). `salvo`: claves que no cuentan. */
+function coincide(guardado: Cuerpo, datos: Record<string, unknown>, salvo?: string): boolean {
+  return Object.entries(guardado).every(([clave, valor]) => clave === salvo || (typeof valor === 'number'
+    ? typeof datos[clave] === 'number' && Math.abs((datos[clave] as number) - valor) < 1e-9
+    : (datos[clave] ?? null) === valor));
+}
+
+/** Plazo objetivo en días, con los límites de la API. */
+function plazo(valor: unknown): number {
+  const dias = typeof valor === 'string' && valor.trim() !== '' ? Number(valor) : valor;
+  if (typeof dias !== 'number' || !(dias >= 1 && dias <= 120)) throw new FalloDemo(422, 'parametros');
+  return dias;
+}
+
+/** La curva de flota con otro plazo objetivo: solo cambia la flota mínima (`recomendar` de backend/app/flota.py). */
+function conObjetivo(flota: Record<string, unknown>, dias: number): Record<string, unknown> {
+  const minima = (flota.puntos as PuntoFlota[]).find((p) => p.cabe && (p.plazoMaxDias ?? Infinity) <= dias + 1e-9) ?? null;
+  return { ...flota, objetivoDias: dias, minima };
+}
+
 const ORDEN_PEDIDOS = /^-?(codigo|entrega|unidades|importe|frescura|provincia)$/;
 const ORDEN_PRODUCTOS = /^-?(id_producto|nombre|precio_venta|caducidad_dias|tiempo_fabricacion_medio_dias|unidades_pedidas)$/;
 const POR_IDIOMA = new Set(['resumen', 'rutas', 'calidad', 'conductores', 'modelo', 'evaluacion']);
@@ -182,16 +212,44 @@ export function crearDemo(leer: Leer) {
   const productos = () => tabla('productos.json', (p) => `${p.nombre} ${p.categoria} ${p.id_producto}`);
   const indice = () => cargar<Indice>('indice.json');
 
-  async function simular(cuerpo: string | undefined, idioma: string) {
-    let datos: Record<string, unknown>;
+  function leerCuerpo(cuerpo: string | undefined): Record<string, unknown> {
     try {
-      datos = JSON.parse(cuerpo ?? '{}') as Record<string, unknown>;
+      return JSON.parse(cuerpo ?? '{}') as Record<string, unknown>;
     } catch {
       throw new FalloDemo(422, 'parametros');
     }
+  }
+
+  /** Datos comunes a los tres idiomas con las claves traducidas encima (en español, tal cual). */
+  async function traducido(archivo: string, idioma: string): Promise<Record<string, unknown>> {
+    const base = await cargar<Record<string, unknown>>(archivo);
+    return idioma === 'es' ? base : { ...base, ...await cargar<Record<string, unknown>>(`${idioma}/${archivo}`) };
+  }
+
+  /** Escenario de entrenamiento o importado: el plan es el mismo con cualquier plazo objetivo. */
+  async function escenario(ruta: string, cuerpo: string | undefined, idioma: string) {
+    const datos = leerCuerpo(cuerpo);
+    const dias = plazo(datos.objetivo_dias);
+    const { entrenamiento, importacion } = await indice();
+    let id: string;
+    if (ruta === 'generar') {
+      const hecho = entrenamiento.find((e) => coincide(e.cuerpo, datos, 'objetivo_dias'));
+      if (!hecho) throw new FalloDemo(501, 'escenario');
+      id = hecho.id;
+    } else {
+      if (!coincide(importacion.cuerpo, datos, 'objetivo_dias') || JSON.stringify(datos.filas) !== JSON.stringify(importacion.filas)) {
+        throw new FalloDemo(501, 'importar');
+      }
+      id = 'plantilla';
+    }
+    const respuesta = await traducido(`escenarios/${id}.json`, idioma);
+    return { ...respuesta, flota: conObjetivo(respuesta.flota as Record<string, unknown>, dias) };
+  }
+
+  async function simular(cuerpo: string | undefined, idioma: string) {
+    const datos = leerCuerpo(cuerpo);
     const { escenarios } = await indice();
-    const escenario = escenarios.find(({ cuerpo: guardado }) => Object.entries(guardado)
-      .every(([clave, valor]) => typeof datos[clave] === 'number' && Math.abs((datos[clave] as number) - valor) < 1e-9));
+    const escenario = escenarios.find(({ cuerpo: guardado }) => coincide(guardado, datos));
     if (!escenario) throw new FalloDemo(501, 'escenario');
     const respuesta = await cargar<Record<string, unknown>>(`${idioma}/simulaciones/${escenario.id}.json`);
     if (typeof respuesta.$estado === 'number') throw new FalloDemo(respuesta.$estado, 'texto', String(respuesta.detail));
@@ -208,19 +266,26 @@ export function crearDemo(leer: Leer) {
 
     if (metodo === 'POST') {
       if (camino === '/plan/simular') return simular(cuerpo, lengua);
+      if (camino === '/escenarios/generar' || camino === '/escenarios/importar') return escenario(id, cuerpo, lengua);
       throw new FalloDemo(404, 'desconocida');
+    }
+    if (recurso === 'rutas' && resto.length === 1 && resto[0] === 'comparar') {
+      if (!(await indice()).rutas.includes(id.toUpperCase())) throw new FalloDemo(404, 'ruta', id);
+      return cargar(`comparar/${id.toUpperCase()}.json`);
     }
     if (resto.length) throw new FalloDemo(404, 'desconocida');
     if (camino === '/plan/escenarios') return (await indice()).escenarios;
+    if (camino === '/escenarios/precalculados') return (await indice()).entrenamiento;
+    if (camino === '/flota') {
+      return conObjetivo(await cargar<Record<string, unknown>>('flota.json'), plazo(params.get('objetivo') ?? 7));
+    }
+    if (camino === '/incertidumbre' || camino === '/aprendizaje') return cargar(`${recurso}.json`);
     if (id === undefined && POR_IDIOMA.has(recurso)) return cargar(`${lengua}/${recurso}.json`);
 
     if (recurso === 'rutas' && id !== undefined) {
       const rid = id.toUpperCase();
       if (!(await indice()).rutas.includes(rid)) throw new FalloDemo(404, 'ruta', id);
-      const base = await cargar<Record<string, unknown>>(`rutas/${rid}.json`);
-      if (lengua === 'es') return base;
-      // Por idioma solo se guardan las claves con texto traducido (paradas, alerta).
-      return { ...base, ...await cargar<Record<string, unknown>>(`${lengua}/rutas/${rid}.json`) };
+      return traducido(`rutas/${rid}.json`, lengua); // por idioma solo cambian paradas y alerta
     }
 
     if (recurso === 'pedidos') {
