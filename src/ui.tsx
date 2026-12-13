@@ -108,6 +108,16 @@ export function Fact({ label, value }: { label: string; value: ReactNode }) {
   return <div><dt>{label}</dt><dd>{value}</dd></div>;
 }
 
+/** Lo técnico, plegado: la pantalla se entiende sin abrirlo y sigue a un clic. */
+export function Detalle({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="disclosure">
+      <summary><ChevronRight className="disclosure-icon" size={18} aria-hidden="true" />{label}</summary>
+      {children}
+    </details>
+  );
+}
+
 export function Code({ children }: { children: ReactNode }) {
   return <span className="code">{children}</span>;
 }

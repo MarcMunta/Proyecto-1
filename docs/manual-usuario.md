@@ -134,23 +134,25 @@ Explica **cómo decide el modelo** y deja probar alternativas. De arriba abajo:
 
 | Sección | Qué cuenta |
 | --- | --- |
-| Cómo decide el modelo | Los pasos: fabricación sincronizada, matriz de carreteras, ahorros, búsqueda local, simulación y cuadrante |
-| Coste en cada fase | Un viaje por pedido (166.527 €) → Clarke-Wright (68.623 €) → búsqueda local (67.511 €) |
-| Carga y vueltas | Ocupación de cada camión y kilómetros en vacío |
-| Normas | Las 11 normas del plan (conducción, descansos, trabajo, gasóleo, vida útil y carga) con el **peor caso medido** frente a su límite |
+| Cómo decide el modelo | Tres dibujos con lo que cuesta cada fase: un camión por pedido (166.527 €) → juntar pedidos (68.623 €) → mejorar las paradas (67.511 €). **Ver los 7 pasos técnicos** abre el detalle del algoritmo |
+| Carga y vueltas | Cuánto se llenan los camiones y cuántos kilómetros van con carga |
+| Normas | Las 11 normas que cumple el plan. **Ver la ley y el límite de cada una** abre el **peor caso medido** frente a su límite |
 | Cuadrante de conductores | Quién conduce cada ruta, descansos diarios y semanales |
 | Flota mínima e inversión | Cuántos camiones propios hacen falta |
 | Riesgo del plan | Qué pasa con retrasos |
 | Probar un escenario | Simulador *what-if* |
 | Supuestos del plan | Todos los valores que la BBDD no trae |
 
+Cada sección empieza con la respuesta en una frase y un dibujo. Lo técnico está plegado: se abre con los enlaces que empiezan por **Ver**.
+
 ### Flota mínima e inversión
 
 ![Flota mínima para entregar en 7 días](img/08-flota.png)
 
 1. Elige el **plazo objetivo**: días como máximo desde que un pedido está fabricado hasta que llega (3, 5, 7, 10 o 14).
-2. Lee la **flota mínima**, los conductores, la **inversión** (170.000 € por camión), el plazo con esa flota, la flota con la que ninguna ruta espera y cómo queda el plan actual.
-3. La curva enseña el plazo del peor pedido con cada número de camiones; el círculo es la flota actual y el punto grande, la mínima. **Ver los datos en una tabla** abre todos los valores.
+2. La frase dice cuántos camiones hacen falta para ese plazo, cuánto cuestan (170.000 € por camión) y cómo queda el plan actual.
+3. La curva enseña el plazo del peor pedido con cada número de camiones; el círculo es la flota actual y el punto grande, la mínima.
+4. **Ver cifras y supuestos** abre los conductores, el plazo con esa flota, la flota con la que ninguna ruta espera y la tabla con todos los valores.
 
 ### Riesgo del plan
 
@@ -158,17 +160,17 @@ Explica **cómo decide el modelo** y deja probar alternativas. De arriba abajo:
 
 El plan se calcula con tiempos medios. Aquí se repite **300 veces** con atascos, incidencias y descargas lentas al azar:
 
-- **Coste esperado** y el **intervalo del 90 %** (franja gris del histograma); la línea es el coste del plan.
-- **Alguna entrega bajo 2/3**: en qué porcentaje de simulaciones algo llegaría poco fresco (hoy, 0 %).
-- **Rutas más expuestas**: probabilidad de una noche extra, retraso medio y en el peor 5 %. Haz clic en una ruta para verla en el mapa.
+- La frase dice en cuántas simulaciones algo llegaría poco fresco (hoy, en ninguna) y cuánto sube el coste de media.
+- En el histograma, la línea es el coste del plan y la franja clara, el **intervalo del 90 %**.
+- **Ver cifras y rutas más expuestas** abre el coste esperado y, por ruta, la probabilidad de una noche extra y el retraso medio y en el peor 5 %. Haz clic en una ruta para verla en el mapa.
 
 ### Probar un escenario
 
 ![Escenario con los supuestos literales del enunciado](img/07-escenario-literal.png)
 
-1. Cambia cualquier valor: camiones, conductores, palets por camión, unidades por palet, frescura mínima, precio del gasóleo, consumos, equipo de frío o coste del conductor. Usa los botones − / + o escribe; cada campo enseña su rango.
-2. Para usar **los supuestos literales del enunciado**, activa el interruptor y fija el **coste por km** y la **velocidad media**: el coste pasa a ser kilómetros × €/km y cada tramo dura distancia / velocidad.
-3. Pulsa **Calcular escenario**. La tabla compara el plan actual con el escenario: rutas, distancia, coste, CO₂, horas, noches, vacío, repostajes, normas, ocupación y frescura.
+1. Cambia camiones, conductores, frescura mínima o precio del gasóleo. En **Más opciones** están palets por camión, unidades por palet, consumos, equipo de frío y coste del conductor. Usa los botones − / + o escribe; cada campo enseña su rango.
+2. Para usar **los supuestos literales del enunciado**, abre **Más opciones**, activa el interruptor y fija el **coste por km** y la **velocidad media**: el coste pasa a ser kilómetros × €/km y cada tramo dura distancia / velocidad.
+3. Pulsa **Calcular escenario**. Una frase dice cuánto más o menos costaría, y la tabla compara coste, rutas, distancia, entregas bajo el umbral y normas. **Ver el resto de indicadores** añade CO₂, horas, noches, vacío, repostajes, ocupación y frescura.
 4. **Restablecer** vuelve a los valores del plan.
 
 Si con esos valores algún pedido no puede cumplir una norma ni yendo solo (por ejemplo, con frescura mínima del 95 % un gazpacho de 10 días de vida no llega a Andalucía), Rutia calcula el mejor plan posible, avisa de cuántas rutas no cumplen y la fila **Normas** baja (10 de 11). Con 95 %: 111 rutas, 153.044 € y frescura mínima del 82 %.
@@ -215,31 +217,39 @@ Corrige esas filas en el CSV y vuelve a importarlo. Motivos posibles: cantidad f
 
 ## 8. Evaluación del modelo
 
-![Evaluación: veredicto y ranking](img/14-evaluacion.png)
+![Evaluación: veredicto y plan real con cada método](img/14-evaluacion.png)
 
 Responde a *¿el modelo es bueno o solo lo parece?* La primera vez se calcula (alrededor de un minuto, con barra de progreso); después se abre al instante.
 
 | Sección | Qué enseña |
 | --- | --- |
-| Veredicto | Resumen en una frase |
+| Veredicto | En cuántos de los 30 escenarios Rutia da el plan más barato, y las conclusiones en cuatro líneas |
+| El plan real con cada método | Los 133 pedidos resueltos por los 6 métodos. **Ver qué hace cada método** los explica |
+| ¿Se puede mejorar el plan? | Prueba de estrés: otro método (LNS) lo intenta 2.000 veces |
+| Frescura en destino | Vida útil que le queda a cada entrega |
+| ¿Y si cambian los supuestos? | Cuánto cambia el coste si cada supuesto baja o sube |
+| Machine learning: qué ha aprendido | Los dos números que el modelo ha aprendido y cuánto ahorran |
+| Lo que esta evaluación no demuestra | Límites honestos |
+
+Al final, **Pruebas estadísticas** abre la parte técnica:
+
+| Sección | Qué enseña |
+| --- | --- |
 | Cómo se ha medido | 30 escenarios de 40 pedidos, 6 métodos, mismas reglas |
 | Sobrecoste en cada escenario | Distribución del coste de cada método frente al mejor |
 | Ranking de Friedman | Rango medio y diferencia crítica de Nemenyi |
 | Cuánto ahorra Rutia | Ahorro frente a cada método con su intervalo de confianza |
 | Pruebas de significación | Wilcoxon con corrección de Holm, tamaño del efecto |
-| El plan real con cada método | Los 133 pedidos resueltos por los 6 métodos |
-| ¿Y si cambian los supuestos? | Sensibilidad ±20 % de cada supuesto |
-| Prueba de estrés | 2.000 iteraciones desde soluciones peores |
-| Aprendizaje | Qué ha aprendido el modelo |
-| Lo que esta evaluación no demuestra | Límites honestos |
 
 Cada gráfico tiene **Ver los datos en una tabla** para leer los números exactos.
 
-### Aprendizaje a partir de la experiencia
+### Machine learning: qué ha aprendido
 
-![Rejilla de aprendizaje λ y μ](img/16-aprendizaje.png)
+![Aprendizaje: prueba, elige y comprueba, con la rejilla de λ y μ](img/16-aprendizaje.png)
 
-La rejilla enseña el coste medio con cada pareja de pesos (λ, μ) frente al algoritmo clásico (0,00 %): violeta, más barato; ocre, más caro. La celda marcada es la que usa el plan. Encima: mejora en entrenamiento, en escenarios reservados, su significación y el efecto en el plan real.
+Al juntar viajes, dos números (λ y μ) deciden cuáles van primero. El modelo prueba 32 parejas en 30 escenarios, elige la más barata (0,6 y 0,4) y la comprueba en 12 escenarios que no había visto. En el plan real ahorra 112 € (0,2 %); es poco y puede ser casualidad, y la web lo dice. Casi todo el ahorro viene de la optimización.
+
+**Ver la fórmula y los resultados** abre la rejilla. Enseña el coste medio con cada pareja de pesos (λ, μ) frente al algoritmo clásico (0,00 %): violeta, más barato; ocre, más caro. La celda marcada es la que usa el plan. Encima: mejora en entrenamiento, en escenarios reservados, su significación y el efecto en el plan real.
 
 Para que el modelo vuelva a aprender con más escenarios (quien administra Rutia):
 

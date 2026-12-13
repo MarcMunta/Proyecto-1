@@ -62,19 +62,19 @@ Consejo: grabar cada escena por separado y montarlas; si algo tarda (el escenari
 
 ## 5. Cómo decide el modelo · 0:50
 
-**Acciones**: Planificador IA. Señalar «Coste en cada fase» y bajar a «Normas».
+**Acciones**: Planificador IA. Señalar los tres dibujos de «Cómo decide el modelo» y bajar a «Normas» → **Ver la ley y el límite de cada una**.
 
 > El modelo es heurístico y se explica solo. Parte de un viaje por pedido, 166.527 euros. Clarke-Wright une los viajes que más ahorran: 68.623. Una búsqueda local reordena paradas y mueve pedidos entre rutas: 67.511. Cada ruta se simula con 11 normas: conducción, descansos, trabajo, gasóleo, vida útil y carga; aquí está el peor caso medido de cada una frente a su límite. Las 11 se cumplen.
 
 ## 6. ¿Y si…? · 0:50
 
-**Acciones**: Probar un escenario → gasóleo 1,74 → Calcular. Restablecer → activar **Supuestos literales del enunciado** (1,10 €/km, 70 km/h) → Calcular.
+**Acciones**: Probar un escenario → gasóleo 1,74 → Calcular. Restablecer → **Más opciones** → activar **Supuestos literales del enunciado** (1,10 €/km, 70 km/h) → Calcular.
 
 > ¿Qué pasa si el gasóleo sube un 20 %? Mismas 45 rutas, 73.893 euros. Y si aplicamos el enunciado al pie de la letra, coste por kilómetro y velocidad constantes: 74.564 euros, todas las normas cumplidas y ninguna entrega bajo el umbral.
 
 ## 7. Flota mínima y riesgo · 0:50
 
-**Acciones**: Flota mínima → 7 días; luego 5 días. Bajar a Riesgo del plan.
+**Acciones**: Flota mínima → 7 días; luego 5 días. Bajar a Riesgo del plan → **Ver cifras y rutas más expuestas**.
 
 > Para entregar cualquier pedido en 7 días desde que está fabricado hacen falta 16 camiones y 23 conductores: 2,72 millones de inversión. Bajar a 5 días cuesta 1,5 millones más.
 >
@@ -90,7 +90,7 @@ Consejo: grabar cada escena por separado y montarlas; si algo tarda (el escenari
 
 ## 9. ¿Es bueno el modelo? · 1:00
 
-**Acciones**: Rutas → R-41 → **Comparar** → Navegador tipo Google Maps. Luego Evaluación → Veredicto, Ranking de Friedman, Cuánto ahorra Rutia. Bajar a Aprendizaje.
+**Acciones**: Rutas → R-41 → **Comparar** → Navegador tipo Google Maps. Luego Evaluación → Veredicto. Bajar a «Machine learning: qué ha aprendido» y abrir **Pruebas estadísticas** → Ranking de Friedman, Cuánto ahorra Rutia.
 
 > ¿Y si las ordenara Google Maps? Un navegador pone las mismas paradas en el orden más rápido: en la R-41, al revés. Mismos kilómetros, pero 53 euros más y la entrega menos fresca baja del 94 al 86 %, porque no ve la carga ni el frío. En todo el plan cambiaría 30 de las 45 rutas y costaría 354 euros más.
 >

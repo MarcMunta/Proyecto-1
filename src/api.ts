@@ -325,6 +325,9 @@ export interface Calidad {
 }
 
 export interface Parametros {
+  /** Pesos aprendidos del ahorro (1 y 0 en el Clarke-Wright clásico). */
+  ahorro_lambda?: number;
+  ahorro_mu?: number;
   flota: number;
   conductores: number;
   palets_por_camion: number;

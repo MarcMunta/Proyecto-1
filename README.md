@@ -1,6 +1,8 @@
 # Rutia · Plan de reparto en frío
 
 > **¿Llegas nuevo al proyecto?** Lee [CONTEXTO.md](CONTEXTO.md): explica todo lo que se ha hecho (datos, modelo, evaluación, web, decisiones y cronología) en un solo documento.
+>
+> **Demo en línea, sin instalar nada:** <https://marcmunta.github.io/Proyecto-1/>. Es una versión estática con resultados ya calculados; para planificar con otros valores, sigue el [arranque local](#arranque-local).
 
 Rutia es la herramienta de planificación de IA Delivery SL para repartir productos refrigerados desde la base de Mataró. Lee la base de datos del proyecto (`bbdd/`), calcula el plan de rutas con un modelo de optimización y lo muestra en una web pensada para el planificador de tráfico.
 
@@ -16,7 +18,7 @@ Rutia es la herramienta de planificación de IA Delivery SL para repartir produc
 | --- | --- |
 | [docs/memoria.md](docs/memoria.md) | Memoria del proyecto siguiendo CRISP-DM y los 10 pasos de un proyecto de IA |
 | [docs/requisitos.md](docs/requisitos.md) | Requisitos funcionales y no funcionales con su criterio de aceptación y su prueba |
-| [docs/casos-de-uso.md](docs/casos-de-uso.md) | Actores, 15 casos de uso y escenarios de usuario |
+| [docs/casos-de-uso.md](docs/casos-de-uso.md) | Actores, 16 casos de uso y escenarios de usuario |
 | [docs/arquitectura.md](docs/arquitectura.md) | Diagramas C4, flujo de datos, secuencias y despliegue |
 | [docs/especificacion-tecnica.md](docs/especificacion-tecnica.md) | Modelo matemático, algoritmos, API, formatos y cómo ampliarlo |
 | [docs/pruebas.md](docs/pruebas.md) | Pruebas unitarias, de integración, de requisitos y de aceptación con sus resultados |
@@ -66,7 +68,7 @@ La web está en español (por defecto), inglés y catalán; el selector está en
 ## Pantallas
 
 - **Plan**. Registro de salidas: cada camión es un canal y cada ruta un trazo a escala desde la salida hasta el regreso, con marcas en cada entrega y la línea roja de «ahora». Al pasar el puntero o el foco por un trazo se resalta y se lee la ruta. Debajo, las entregas de hoy, las próximas salidas, los pedidos más cerca del umbral de frescura y lo que ahorra el modelo.
-- **Planificador IA**. Cómo decide el modelo, el coste en cada fase, las normas de conducción que cumple el plan (con el peor caso medido), el cuadrante de conductores con sus descansos semanales en casa, la **flota mínima e inversión** para un plazo de entrega y el **riesgo del plan** con 300 simulaciones. Permite probar un escenario (camiones, conductores, palets, frescura mínima, gasóleo, consumos en vacío y a plena carga, equipo de frío, coste del conductor o los supuestos literales del enunciado: coste por km y velocidad constantes) y compararlo con el plan actual.
+- **Planificador IA**. Cómo decide el modelo, en tres dibujos con el coste de cada fase; las normas de conducción que cumple el plan (con el peor caso medido), el cuadrante de conductores con sus descansos semanales en casa, la **flota mínima e inversión** para un plazo de entrega y el **riesgo del plan** con 300 simulaciones. Permite probar un escenario (camiones, conductores, palets, frescura mínima, gasóleo, consumos en vacío y a plena carga, equipo de frío, coste del conductor o los supuestos literales del enunciado: coste por km y velocidad constantes) y compararlo con el plan actual.
 - **Escenarios**. Genera un lote de entrenamiento (500 pedidos × 100 líneas a las capitales de España, Portugal y Andorra) o importa pedidos reales de un CSV, y lo planifica con el mismo modelo: rutas, mapa por país, normas, flota mínima y tiempo de cálculo. Las filas inválidas del CSV se listan con su motivo.
 - **Evaluación**. Compara el modelo con otros cinco métodos en 30 escenarios con los tests de Friedman, Nemenyi y Wilcoxon-Holm, intervalos bootstrap, sensibilidad de cada supuesto, una prueba de estrés y lo que ha aprendido el modelo.
 - **Rutas**. Mapa a pantalla completa, sin márgenes, con la barra de la app flotando encima. Muestra el trazado por carretera, las paradas (entregas, pausas, repostajes y descansos nocturnos), los kilómetros de vuelta en vacío y los datos de cada parada. **Comparar** dibuja encima lo que haría un navegador tipo Google Maps (mismas paradas, orden más rápido) o sin planificar (un camión por pedido), con la tabla de diferencias y un enlace para abrir la ruta en Google Maps.
