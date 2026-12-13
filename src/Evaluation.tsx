@@ -3,7 +3,7 @@ import { Check, ChevronRight, Info } from 'lucide-react';
 import { useEvaluacion, type ClaveMetodo, type Evaluacion, type MedidaPlan, type MetodoEvaluado } from './api';
 import { contar, euros, fechaHora, km, num, pct, pValor } from './format';
 import { textos, useTextos } from './i18n';
-import { Code, DataTable, Fact, Failure, Loading, PageTitle, Status, StripHead } from './ui';
+import { Code, DataTable, Detalle, Fact, Failure, Loading, PageTitle, Status, StripHead } from './ui';
 import './evaluation.css';
 import { LearningSection } from './Insights';
 
@@ -17,6 +17,7 @@ const T = textos({
     y: 'y',
     ic: 'IC 95 %',
     verTabla: 'Ver los datos en una tabla',
+    estadistica: { titulo: 'Pruebas estadísticas', sub: 'Cómo se midió, ranking de métodos y significación' },
     corto: {
       directo: 'Un viaje por pedido', vecino: 'Vecino más cercano', barrido: 'Barrido angular',
       lns: 'LNS', cw: 'Clarke-Wright', rutia: 'Rutia',
@@ -27,7 +28,7 @@ const T = textos({
     },
     pagina: {
       titulo: 'Evaluación del modelo',
-      intro: '¿Planifica Rutia mejor que otras formas de repartir? Se compara con cinco métodos en escenarios sacados de los pedidos reales, con las mismas reglas para todos y pruebas estadísticas que separan una mejora real de la suerte.',
+      intro: '¿Planifica Rutia mejor que otros métodos? La comparamos con cinco, con los mismos pedidos y las mismas normas.',
       calculando: 'Calculando la evaluación',
       resuelto: (p: string) => `Resuelto: ${p}`,
       preparando: 'Preparando los escenarios…',
@@ -37,20 +38,19 @@ const T = textos({
       titulo: 'Veredicto',
       escenarios: (n: V, p: V) => `${n} escenarios de ${p} pedidos`,
       masBarato: (a: V, n: V) => `Da el plan más barato en ${a} de ${n} escenarios`,
-      ganaOtros: (otros: string, lento: string) => `En los otros gana ${otros}${lento}.`,
-      lento: (veces: string) => `, que tarda ${veces} veces más en calcular`,
+      ganaOtros: (otros: string) => `En los otros gana ${otros}.`,
       ninguno: 'Ningún otro método lo mejora en ningún escenario.',
       todos: (k: V) => `Es más barato que los ${k} métodos, y no por suerte`,
       algunos: (s: V, k: V) => `Es más barato que ${s} de los ${k} métodos`,
-      wilcoxon: (p: string, alfa: string) => `Wilcoxon pareado con corrección de Holm: p ≤ ${p} en las comparaciones (α = ${alfa}).`,
+      comprobado: 'Comprobado con pruebas estadísticas.',
       directo: (p: string) => `Cuesta un ${p} menos que un viaje por pedido`,
-      directoDetalle: (ic: string, e: string, pedidos: V) => `IC 95 %: ${ic}. Son ${e} menos en cada escenario de ${pedidos} pedidos.`,
+      directoDetalle: (e: string, pedidos: V) => `Unos ${e} menos en cada escenario de ${pedidos} pedidos.`,
       nadie: 'Nadie abarata su plan real',
-      nadieDetalle: (it: string) => `LNS con ${it} iteraciones, partiendo del plan de Rutia, no encuentra ningún cambio que lo mejore.`,
+      nadieDetalle: (it: string) => `Otro método (LNS) lo intenta ${it} veces y no encuentra nada más barato.`,
       lnsAbarata: 'LNS consigue abaratar su plan real',
-      lnsDetalle: (it: string, m: string) => `Con ${it} iteraciones baja ${m}: el plan no es un óptimo local.`,
-      cw: 'La búsqueda local afina poco sobre Clarke-Wright',
-      cwDetalle: (p: string, e: string, v: V, n: V) => `${p} de media (${e} por escenario), pero mejora ${v} de ${n}: pequeño y constante.`,
+      lnsDetalle: (it: string, m: string) => `Tras ${it} intentos baja ${m}: el plan aún se puede mejorar.`,
+      cw: 'Frente a solo juntar viajes, gana por poco',
+      cwDetalle: (v: V, n: V) => `Casi todo el ahorro sale de juntar viajes (Clarke-Wright), pero Rutia gana en ${v} de ${n}.`,
     },
     diseno: {
       titulo: 'Cómo se ha medido',
@@ -128,7 +128,7 @@ const T = textos({
       tipCarga: (p: string, noches: string) => `Carga media ${p} · ${noches} fuera`,
       tipCalc: (ms: string) => `Calculado en ${ms}`,
       aria: (lista: string) => `Coste del plan real: ${lista}.`,
-      capacidad: (cap: V, viajes: V, rutas: V) => `Con ${cap} palets por camión hacen falta al menos ${viajes} viajes y Rutia usa ${rutas}. `,
+      verMetodos: 'Ver qué hace cada método',
       menos: (nombre: string, rutas: V, km: string, e: string) => `${nombre} usa ${rutas}, pero recorre ${km} más y cuesta ${e} más: menos camiones no siempre sale más barato.`,
       ninguno: 'Ningún método reparte con menos camiones y menos coste a la vez.',
       tabla: 'Plan real con cada método',
@@ -144,14 +144,15 @@ const T = textos({
       aria: (min: string, med: string, umbral: string) => `Distribución de la frescura en destino: mínima ${min}, mediana ${med}, umbral ${umbral}.`,
       eje: 'Vida útil que le queda al producto al entregarlo',
       umbral: (p: string) => `Mínimo exigido · ${p}`,
-      nota: (min: string, med: string) => `La entrega más justa llega con un ${min} de vida útil y la mitad supera el ${med}.`,
-      ningunaBaja: ' Ninguna baja del mínimo de dos tercios: la regla del tercio se cumple con margen.',
+      nota: (min: string) => `La entrega más justa llega con un ${min} de vida útil.`,
+      ningunaBaja: ' Ninguna baja del mínimo.',
       bajan: (c: string) => ` ${c} del mínimo.`,
     },
     sensibilidad: {
       titulo: '¿Y si cambian los supuestos?',
       sub: (coste: string, rutas: V) => `Plan real recalculado · base ${coste}, ${rutas} rutas`,
-      texto: (v: string, m: string) => `La base de datos no trae flota ni tarifas, así que los costes son supuestos. Aquí se vuelve a planificar todo con cada supuesto un ${v} más bajo y más alto (la capacidad, un ${m}; la frescura mínima, diez puntos) para ver cuánto depende el resultado de ellos.`,
+      texto: 'Los precios y los camiones son supuestos. Aquí cambiamos cada uno, a la baja y al alza, y volvemos a planificar.',
+      variacion: (v: string, m: string) => `Cada supuesto cambia un ${v}; la capacidad, un ${m}, y la frescura mínima, diez puntos. `,
       bajo: 'Valor bajo',
       alto: 'Valor alto',
       tipFrente: (e: string, s: string) => `${e} · ${s} frente al plan base`,
@@ -162,7 +163,7 @@ const T = textos({
       sinCambio: (n: V, total: V, rutas: V) => `${n} de los ${total} supuestos mueven el coste pero no el plan: siguen saliendo ${rutas} rutas. `,
       cambian: (nombres: string, uno: boolean, detalle: string) => `${nombres} ${uno ? 'sí cambia' : 'sí cambian'} el plan: ${detalle}. `,
       detalle: (vb: string, rb: V, va: string, ra: V) => `${vb} → ${rb} rutas; ${va} → ${ra}`,
-      precio: 'El precio del gasóleo pesa más que cualquiera de los tres consumos por separado: se aplica a todos los litros, los del camión cargado, los de la vuelta en vacío y los del equipo de frío.',
+      precio: 'El gasóleo es lo que más pesa porque se paga en todos los litros: con carga, en vacío y para el frío.',
       tabla: 'Sensibilidad del plan real a los supuestos',
       cols: {
         supuesto: 'Supuesto', base: 'Base', valorBajo: 'Valor bajo', costeBajo: 'Coste (bajo)', rutasBajo: 'Rutas (bajo)',
@@ -179,9 +180,9 @@ const T = textos({
       desdeCero: 'Desde cero',
       desdeVecino: 'Desde vecino',
       iteracion: (n: string) => `Iteración ${n}`,
-      titulo: 'Prueba de estrés',
-      sub: (n: string) => `LNS · ${n} iteraciones desde tres planes`,
-      texto: (n: string) => `Si existiera un plan claramente mejor, una búsqueda larga debería encontrarlo. LNS deshace y rehace el plan ${n} veces partiendo de tres puntos: sin planificar, del vecino más cercano y del propio plan de Rutia.`,
+      titulo: '¿Se puede mejorar el plan?',
+      sub: (n: string) => `Prueba de estrés · ${n} intentos`,
+      texto: 'Otro método (LNS) busca un plan mejor desde tres puntos de partida.',
       leyenda: (desde: string, ini: string, fin: string): ReactNode => <>{desde}: {ini} → <strong>{fin}</strong></>,
       aria: (lista: string) => `Coste del plan en cada iteración de LNS. ${lista}.`,
       ariaItem: (c: string, i: string, f: string) => `Desde ${c}: de ${i} a ${f}`,
@@ -192,13 +193,19 @@ const T = textos({
       parteCero: 'de cero',
       parteVecino: 'del vecino más cercano',
       parteDe: (c: string) => `de ${c}`,
-      sinMejora: 'Desde el plan de Rutia no encuentra ningún cambio que lo abarate: está en un óptimo local robusto.',
+      sinMejora: 'Desde el plan de Rutia no encuentra nada más barato.',
       mejora: (e: string) => `Desde el plan de Rutia consigue bajar ${e}.`,
       tabla: 'Prueba de estrés',
       cols: { partida: 'Punto de partida', inicial: 'Coste inicial', final: 'Coste final', frente: 'Frente a Rutia', rutas: 'Rutas al final' },
     },
     limites: {
       titulo: 'Lo que esta evaluación no demuestra',
+      corto: (total: V): [string, string][] => [
+        ['Que sea el mejor plan posible.', 'Es muy bueno, pero no está demostrado que sea el mejor.'],
+        ['Que sirva para pedidos muy distintos.', `Las pruebas usan partes de los mismos ${total} pedidos.`],
+        ['Que los euros sean exactos.', 'Los precios y el consumo son supuestos, no datos de la empresa.'],
+      ],
+      verTodo: 'Ver todos los límites y cómo repetir la prueba',
       l1: (palets: string, viajes: V, rutas: V) => `Rutia es un método heurístico: no garantiza el plan óptimo. La única cota segura es la de capacidad: con ${palets} palets hacen falta al menos ${viajes} viajes, y el plan usa ${rutas}.`,
       l2: (total: V) => `Los escenarios son muestras de los mismos ${total} pedidos, así que no son del todo independientes: el resultado vale para pedidos parecidos a estos.`,
       l3: 'Los costes son supuestos documentados. La sensibilidad muestra que el plan de Rutia apenas cambia con ellos, pero los euros sí; la comparación entre métodos se ha hecho con los valores base.',
@@ -214,6 +221,7 @@ const T = textos({
     y: 'and',
     ic: '95 % CI',
     verTabla: 'View the data as a table',
+    estadistica: { titulo: 'Statistical tests', sub: 'How it was measured, method ranking and significance' },
     corto: {
       directo: 'One trip per order', vecino: 'Nearest neighbour', barrido: 'Angular sweep',
       lns: 'LNS', cw: 'Clarke-Wright', rutia: 'Rutia',
@@ -224,7 +232,7 @@ const T = textos({
     },
     pagina: {
       titulo: 'Model evaluation',
-      intro: 'Does Rutia plan better than other ways of delivering? It is compared with five methods on scenarios drawn from the real orders, with the same rules for everyone and statistical tests that tell a real improvement from luck.',
+      intro: 'Does Rutia plan better than other methods? We compare it with five, using the same orders and the same rules.',
       calculando: 'Calculating the evaluation',
       resuelto: (p) => `Solved: ${p}`,
       preparando: 'Preparing the scenarios…',
@@ -234,20 +242,19 @@ const T = textos({
       titulo: 'Verdict',
       escenarios: (n, p) => `${n} scenarios of ${p} orders`,
       masBarato: (a, n) => `Gives the cheapest plan in ${a} of ${n} scenarios`,
-      ganaOtros: (otros, lento) => `In the others, ${otros} wins${lento}.`,
-      lento: (veces) => `, which takes ${veces} times longer to compute`,
+      ganaOtros: (otros) => `The others go to ${otros}.`,
       ninguno: 'No other method beats it in any scenario.',
       todos: (k) => `Cheaper than all ${k} methods, and not by luck`,
       algunos: (s, k) => `Cheaper than ${s} of the ${k} methods`,
-      wilcoxon: (p, alfa) => `Paired Wilcoxon signed-rank test with Holm correction: p ≤ ${p} in the comparisons (α = ${alfa}).`,
+      comprobado: 'Checked with statistical tests.',
       directo: (p) => `Costs ${p} less than one trip per order`,
-      directoDetalle: (ic, e, pedidos) => `95 % CI: ${ic}. That is ${e} less in each scenario of ${pedidos} orders.`,
+      directoDetalle: (e, pedidos) => `About ${e} less in each scenario of ${pedidos} orders.`,
       nadie: 'Nobody makes its real plan cheaper',
-      nadieDetalle: (it) => `LNS with ${it} iterations, starting from Rutia’s plan, finds no change that improves it.`,
+      nadieDetalle: (it) => `Another method (LNS) tries ${it} times and finds nothing cheaper.`,
       lnsAbarata: 'LNS manages to make its real plan cheaper',
-      lnsDetalle: (it, m) => `With ${it} iterations it saves ${m}: the plan is not a local optimum.`,
-      cw: 'Local search adds little on top of Clarke-Wright',
-      cwDetalle: (p, e, v, n) => `${p} on average (${e} per scenario), but it improves ${v} of ${n}: small and consistent.`,
+      lnsDetalle: (it, m) => `After ${it} attempts it saves ${m}: the plan can still be improved.`,
+      cw: 'It only just beats joining trips',
+      cwDetalle: (v, n) => `Almost all the saving comes from joining trips (Clarke-Wright), but Rutia wins in ${v} of ${n}.`,
     },
     diseno: {
       titulo: 'How it was measured',
@@ -325,7 +332,7 @@ const T = textos({
       tipCarga: (p, noches) => `Mean load ${p} · ${noches} away`,
       tipCalc: (ms) => `Computed in ${ms}`,
       aria: (lista) => `Cost of the real plan: ${lista}.`,
-      capacidad: (cap, viajes, rutas) => `With ${cap} pallets per lorry at least ${viajes} trips are needed, and Rutia uses ${rutas}. `,
+      verMetodos: 'See what each method does',
       menos: (nombre, rutas, km, e) => `${nombre} uses ${rutas}, but drives ${km} more and costs ${e} more: fewer lorries is not always cheaper.`,
       ninguno: 'No method delivers with fewer lorries and at a lower cost at the same time.',
       tabla: 'Real plan with each method',
@@ -341,14 +348,15 @@ const T = textos({
       aria: (min, med, umbral) => `Distribution of freshness at destination: minimum ${min}, median ${med}, threshold ${umbral}.`,
       eje: 'Shelf life remaining on the product at delivery',
       umbral: (p) => `Required minimum · ${p}`,
-      nota: (min, med) => `The tightest delivery arrives with ${min} of its shelf life, and half exceed ${med}.`,
-      ningunaBaja: ' None falls below the two-thirds minimum: the one-third rule is met with room to spare.',
+      nota: (min) => `The tightest delivery arrives with ${min} of its shelf life.`,
+      ningunaBaja: ' None falls below the minimum.',
       bajan: (c) => ` ${c} below the minimum.`,
     },
     sensibilidad: {
       titulo: 'What if the assumptions change?',
       sub: (coste, rutas) => `Real plan recalculated · base ${coste}, ${rutas} routes`,
-      texto: (v, m) => `The database holds no fleet or tariff data, so the costs are assumptions. Here everything is re-planned with each assumption ${v} lower and higher (capacity, ${m}; minimum freshness, ten points) to see how far the result depends on them.`,
+      texto: 'Prices and trucks are assumptions. Here we change each one, down and up, and plan again.',
+      variacion: (v, m) => `Each assumption changes by ${v}; capacity, by ${m}, and minimum freshness, by ten points. `,
       bajo: 'Low value',
       alto: 'High value',
       tipFrente: (e, s) => `${e} · ${s} compared with the base plan`,
@@ -359,7 +367,7 @@ const T = textos({
       sinCambio: (n, total, rutas) => `${n} of the ${total} assumptions move the cost but not the plan: it still comes out at ${rutas} routes. `,
       cambian: (nombres, uno, detalle) => `${nombres} ${uno ? 'does' : 'do'} change the plan: ${detalle}. `,
       detalle: (vb, rb, va, ra) => `${vb} → ${rb} routes; ${va} → ${ra}`,
-      precio: 'The price of diesel weighs more than any of the three consumption figures taken separately: it applies to every litre, whether for the loaded lorry, the empty return trip or the refrigeration unit.',
+      precio: 'Diesel weighs the most because it is paid on every litre: loaded, empty and for refrigeration.',
       tabla: 'Sensitivity of the real plan to the assumptions',
       cols: {
         supuesto: 'Assumption', base: 'Base', valorBajo: 'Low value', costeBajo: 'Cost (low)', rutasBajo: 'Routes (low)',
@@ -376,9 +384,9 @@ const T = textos({
       desdeCero: 'From zero',
       desdeVecino: 'From neighbour',
       iteracion: (n) => `Iteration ${n}`,
-      titulo: 'Stress test',
-      sub: (n) => `LNS · ${n} iterations from three plans`,
-      texto: (n) => `If a clearly better plan existed, a long search should find it. LNS tears down and rebuilds the plan ${n} times, starting from three points: unplanned, the nearest neighbour and Rutia’s own plan.`,
+      titulo: 'Can the plan be improved?',
+      sub: (n) => `Stress test · ${n} attempts`,
+      texto: 'Another method (LNS) looks for a better plan from three starting points.',
       leyenda: (desde, ini, fin) => <>{desde}: {ini} → <strong>{fin}</strong></>,
       aria: (lista) => `Cost of the plan at each LNS iteration. ${lista}.`,
       ariaItem: (c, i, f) => `From ${c}: from ${i} to ${f}`,
@@ -389,13 +397,19 @@ const T = textos({
       parteCero: 'from zero',
       parteVecino: 'from the nearest neighbour',
       parteDe: (c) => `from ${c}`,
-      sinMejora: 'From Rutia’s plan it finds no change that makes it cheaper: it is a robust local optimum.',
+      sinMejora: 'From Rutia’s plan it finds nothing cheaper.',
       mejora: (e) => `From Rutia’s plan it manages to cut ${e}.`,
       tabla: 'Stress test',
       cols: { partida: 'Starting point', inicial: 'Initial cost', final: 'Final cost', frente: 'Versus Rutia', rutas: 'Routes at the end' },
     },
     limites: {
       titulo: 'What this evaluation does not prove',
+      corto: (total) => [
+        ['That it is the best possible plan.', 'It is very good, but it is not proven to be the best.'],
+        ['That it works for very different orders.', `The tests use parts of the same ${total} orders.`],
+        ['That the euros are exact.', 'Prices and fuel consumption are assumptions, not company data.'],
+      ],
+      verTodo: 'See all the limits and how to repeat the test',
       l1: (palets, viajes, rutas) => `Rutia is a heuristic method: it does not guarantee the optimal plan. The only safe bound is the capacity one: with ${palets} pallets at least ${viajes} trips are needed, and the plan uses ${rutas}.`,
       l2: (total) => `The scenarios are samples of the same ${total} orders, so they are not fully independent: the result holds for orders similar to these.`,
       l3: 'The costs are documented assumptions. The sensitivity analysis shows that Rutia’s plan barely changes with them, but the euro figures do; the comparison between methods was made with the base values.',
@@ -411,6 +425,7 @@ const T = textos({
     y: 'i',
     ic: 'IC 95 %',
     verTabla: 'Veure les dades en una taula',
+    estadistica: { titulo: 'Proves estadístiques', sub: 'Com s’ha mesurat, rànquing de mètodes i significació' },
     corto: {
       directo: 'Un viatge per comanda', vecino: 'Veí més proper', barrido: 'Escombratge angular',
       lns: 'LNS', cw: 'Clarke-Wright', rutia: 'Rutia',
@@ -421,7 +436,7 @@ const T = textos({
     },
     pagina: {
       titulo: 'Avaluació del model',
-      intro: 'Planifica Rutia millor que altres maneres de repartir? Es compara amb cinc mètodes en escenaris extrets de les comandes reals, amb les mateixes regles per a tots i proves estadístiques que separen una millora real de la sort.',
+      intro: 'Planifica Rutia millor que altres mètodes? La comparem amb cinc, amb les mateixes comandes i les mateixes normes.',
       calculando: 'Calculant l’avaluació',
       resuelto: (p) => `Resolt: ${p}`,
       preparando: 'Preparant els escenaris…',
@@ -431,20 +446,19 @@ const T = textos({
       titulo: 'Veredicte',
       escenarios: (n, p) => `${n} escenaris de ${p} comandes`,
       masBarato: (a, n) => `Dona el pla més barat en ${a} de ${n} escenaris`,
-      ganaOtros: (otros, lento) => `En els altres guanya ${otros}${lento}.`,
-      lento: (veces) => `, que triga ${veces} vegades més a calcular`,
+      ganaOtros: (otros) => `En els altres guanya ${otros}.`,
       ninguno: 'Cap altre mètode el millora en cap escenari.',
       todos: (k) => `És més barat que els ${k} mètodes, i no per sort`,
       algunos: (s, k) => `És més barat que ${s} dels ${k} mètodes`,
-      wilcoxon: (p, alfa) => `Wilcoxon aparellat amb correcció de Holm: p ≤ ${p} en les comparacions (α = ${alfa}).`,
+      comprobado: 'Comprovat amb proves estadístiques.',
       directo: (p) => `Costa un ${p} menys que un viatge per comanda`,
-      directoDetalle: (ic, e, pedidos) => `IC 95 %: ${ic}. Són ${e} menys en cada escenari de ${pedidos} comandes.`,
+      directoDetalle: (e, pedidos) => `Uns ${e} menys en cada escenari de ${pedidos} comandes.`,
       nadie: 'Ningú abarateix el seu pla real',
-      nadieDetalle: (it) => `LNS amb ${it} iteracions, partint del pla de Rutia, no troba cap canvi que el millori.`,
+      nadieDetalle: (it) => `Un altre mètode (LNS) ho intenta ${it} vegades i no troba res més barat.`,
       lnsAbarata: 'LNS aconsegueix abaratir el seu pla real',
-      lnsDetalle: (it, m) => `Amb ${it} iteracions baixa ${m}: el pla no és un òptim local.`,
-      cw: 'La cerca local afina poc sobre Clarke-Wright',
-      cwDetalle: (p, e, v, n) => `${p} de mitjana (${e} per escenari), però millora ${v} de ${n}: petit i constant.`,
+      lnsDetalle: (it, m) => `Després de ${it} intents baixa ${m}: el pla encara es pot millorar.`,
+      cw: 'Respecte a només ajuntar viatges, guanya per poc',
+      cwDetalle: (v, n) => `Gairebé tot l’estalvi surt d’ajuntar viatges (Clarke-Wright), però Rutia guanya en ${v} de ${n}.`,
     },
     diseno: {
       titulo: 'Com s’ha mesurat',
@@ -522,7 +536,7 @@ const T = textos({
       tipCarga: (p, noches) => `Càrrega mitjana ${p} · ${noches} fora`,
       tipCalc: (ms) => `Calculat en ${ms}`,
       aria: (lista) => `Cost del pla real: ${lista}.`,
-      capacidad: (cap, viajes, rutas) => `Amb ${cap} palets per camió calen almenys ${viajes} viatges i Rutia en fa ${rutas}. `,
+      verMetodos: 'Mostra què fa cada mètode',
       menos: (nombre, rutas, km, e) => `${nombre} en fa ${rutas}, però recorre ${km} més i costa ${e} més: menys camions no sempre surt més barat.`,
       ninguno: 'Cap mètode reparteix amb menys camions i menys cost alhora.',
       tabla: 'Pla real amb cada mètode',
@@ -538,14 +552,15 @@ const T = textos({
       aria: (min, med, umbral) => `Distribució del frescor en destinació: mínim ${min}, mediana ${med}, llindar ${umbral}.`,
       eje: 'Vida útil que li queda al producte en lliurar-lo',
       umbral: (p) => `Mínim exigit · ${p}`,
-      nota: (min, med) => `El lliurament més just arriba amb un ${min} de vida útil i la meitat supera el ${med}.`,
-      ningunaBaja: ' Cap no baixa del mínim de dos terços: la regla del terç es compleix amb marge.',
+      nota: (min) => `El lliurament més just arriba amb un ${min} de vida útil.`,
+      ningunaBaja: ' Cap no baixa del mínim.',
       bajan: (c) => ` ${c} del mínim.`,
     },
     sensibilidad: {
       titulo: 'I si canvien els supòsits?',
       sub: (coste, rutas) => `Pla real recalculat · base ${coste}, ${rutas} rutes`,
-      texto: (v, m) => `La base de dades no inclou flota ni tarifes, de manera que els costos són supòsits. Aquí es torna a planificar tot amb cada supòsit un ${v} més baix i més alt (la capacitat, un ${m}; el frescor mínim, deu punts) per veure quant depèn el resultat d’ells.`,
+      texto: 'Els preus i els camions són supòsits. Aquí canviem cadascun, a la baixa i a l’alça, i tornem a planificar.',
+      variacion: (v, m) => `Cada supòsit canvia un ${v}; la capacitat, un ${m}, i la frescor mínima, deu punts. `,
       bajo: 'Valor baix',
       alto: 'Valor alt',
       tipFrente: (e, s) => `${e} · ${s} respecte al pla base`,
@@ -556,7 +571,7 @@ const T = textos({
       sinCambio: (n, total, rutas) => `${n} dels ${total} supòsits mouen el cost però no el pla: continuen sortint ${rutas} rutes. `,
       cambian: (nombres, uno, detalle) => `${nombres} ${uno ? 'sí que canvia' : 'sí que canvien'} el pla: ${detalle}. `,
       detalle: (vb, rb, va, ra) => `${vb} → ${rb} rutes; ${va} → ${ra}`,
-      precio: 'El preu del gasoil pesa més que qualsevol dels tres consums per separat: s’aplica a tots els litres, els del camió carregat, els del retorn en buit i els de l’equip de fred.',
+      precio: 'El gasoil és el que més pesa perquè es paga en tots els litres: amb càrrega, en buit i per al fred.',
       tabla: 'Sensibilitat del pla real als supòsits',
       cols: {
         supuesto: 'Supòsit', base: 'Base', valorBajo: 'Valor baix', costeBajo: 'Cost (baix)', rutasBajo: 'Rutes (baix)',
@@ -573,9 +588,9 @@ const T = textos({
       desdeCero: 'Des de zero',
       desdeVecino: 'Des del veí',
       iteracion: (n) => `Iteració ${n}`,
-      titulo: 'Prova d’estrès',
-      sub: (n) => `LNS · ${n} iteracions des de tres plans`,
-      texto: (n) => `Si hi hagués un pla clarament millor, una cerca llarga l’hauria de trobar. LNS desfà i refà el pla ${n} vegades partint de tres punts: sense planificar, del veí més proper i del mateix pla de Rutia.`,
+      titulo: 'Es pot millorar el pla?',
+      sub: (n) => `Prova d’estrès · ${n} intents`,
+      texto: 'Un altre mètode (LNS) busca un pla millor des de tres punts de partida.',
       leyenda: (desde, ini, fin) => <>{desde}: {ini} → <strong>{fin}</strong></>,
       aria: (lista) => `Cost del pla a cada iteració de LNS. ${lista}.`,
       ariaItem: (c, i, f) => `Des de ${c}: de ${i} a ${f}`,
@@ -586,13 +601,19 @@ const T = textos({
       parteCero: 'de zero',
       parteVecino: 'del veí més proper',
       parteDe: (c) => `de ${c}`,
-      sinMejora: 'Des del pla de Rutia no troba cap canvi que l’abarateixi: és en un òptim local robust.',
+      sinMejora: 'Des del pla de Rutia no troba res més barat.',
       mejora: (e) => `Des del pla de Rutia aconsegueix baixar ${e}.`,
       tabla: 'Prova d’estrès',
       cols: { partida: 'Punt de partida', inicial: 'Cost inicial', final: 'Cost final', frente: 'Davant de Rutia', rutas: 'Rutes al final' },
     },
     limites: {
       titulo: 'El que aquesta avaluació no demostra',
+      corto: (total) => [
+        ['Que sigui el millor pla possible.', 'És molt bo, però no està demostrat que sigui el millor.'],
+        ['Que serveixi per a comandes molt diferents.', `Les proves fan servir parts de les mateixes ${total} comandes.`],
+        ['Que els euros siguin exactes.', 'Els preus i el consum són supòsits, no dades de l’empresa.'],
+      ],
+      verTodo: 'Mostra tots els límits i com repetir la prova',
       l1: (palets, viajes, rutas) => `Rutia és un mètode heurístic: no garanteix el pla òptim. L’única cota segura és la de capacitat: amb ${palets} palets calen almenys ${viajes} viatges, i el pla en fa servir ${rutas}.`,
       l2: (total) => `Els escenaris són mostres de les mateixes ${total} comandes, de manera que no són del tot independents: el resultat val per a comandes semblants a aquestes.`,
       l3: 'Els costos són supòsits documentats. La sensibilitat mostra que el pla de Rutia gairebé no canvia amb ells, però els euros sí; la comparació entre mètodes s’ha fet amb els valors base.',
@@ -686,12 +707,7 @@ export function ChartTip({ tip, ancho }: { tip: Tip | null; ancho: number }) {
 
 export function Datos({ children }: { children: ReactNode }) {
   const t = useTextos(T);
-  return (
-    <details className="chart-data">
-      <summary><ChevronRight className="chart-data-icon" size={18} aria-hidden="true" />{t.verTabla}</summary>
-      {children}
-    </details>
-  );
+  return <Detalle label={t.verTabla}>{children}</Detalle>;
 }
 
 // ------------------------------------------------------------------ página
@@ -719,28 +735,36 @@ export function EvaluationPage() {
 }
 
 function Informe({ datos }: { datos: Evaluacion }) {
+  const t = useTextos(T);
   const metodo = useMemo(() => Object.fromEntries(datos.metodos.map((m) => [m.clave, m])) as Record<ClaveMetodo, MetodoEvaluado>, [datos]);
   const orden = useMemo(() => [...datos.metodos].sort((a, b) => a.rangoMedio - b.rangoMedio), [datos]);
   return (
     <div className="evaluation">
       <div className="planner-grid">
         <Veredicto datos={datos} metodo={metodo} />
-        <Diseno datos={datos} />
-      </div>
-      <Escenarios datos={datos} orden={orden} />
-      <div className="planner-grid">
-        <Ranking datos={datos} orden={orden} />
-        <Ahorros datos={datos} />
-      </div>
-      <Pruebas datos={datos} />
-      <div className="planner-grid">
         <PlanReal datos={datos} />
+      </div>
+      <div className="planner-grid">
+        <Estres datos={datos} />
         <Frescuras datos={datos} />
       </div>
       <Sensibilidad datos={datos} />
-      <Estres datos={datos} />
       <LearningSection />
       <Limites datos={datos} />
+      <details className="disclosure eval-stats">
+        <summary>
+          <ChevronRight className="disclosure-icon" size={20} aria-hidden="true" />
+          <h2>{t.estadistica.titulo}</h2>
+          <span>{t.estadistica.sub}</span>
+        </summary>
+        <Diseno datos={datos} />
+        <Escenarios datos={datos} orden={orden} />
+        <div className="planner-grid">
+          <Ranking datos={datos} orden={orden} />
+          <Ahorros datos={datos} />
+        </div>
+        <Pruebas datos={datos} />
+      </details>
     </div>
   );
 }
@@ -760,31 +784,24 @@ function Veredicto({ datos, metodo }: { datos: Evaluacion; metodo: Record<ClaveM
     if (mejor !== 'rutia') ganadores.set(mejor, (ganadores.get(mejor) ?? 0) + 1);
   }
   const otros = [...ganadores].map(([clave, veces]) => `${CORTO[clave]} (${veces})`).join(` ${t.y} `);
-  const lento = metodo.lns && ganadores.has('lns') ? t.veredicto.lento(num(metodo.lns.msMedio / Math.max(rutia.msMedio, 0.1))) : '';
   const significativas = datos.pareadas.filter((fila) => fila.significativa).length;
-  const peorP = Math.max(...datos.pareadas.map((fila) => fila.pHolm));
   const directo = frente('directo');
   const cw = frente('cw');
   const desdeRutia = datos.estres.curvas.find((curva) => curva.inicio === 'rutia');
   const mejora = desdeRutia ? desdeRutia.costeInicial - desdeRutia.costeFinal : 0;
 
   const hallazgos: Hallazgo[] = [{
-    tipo: rutia.mejorEn >= n / 2 ? 'ok' : 'info',
-    titulo: t.veredicto.masBarato(rutia.mejorEn, n),
-    detalle: ganadores.size ? t.veredicto.ganaOtros(otros, lento) : t.veredicto.ninguno,
-    valor: `${rutia.mejorEn}/${n}`,
-  }, {
     tipo: significativas === datos.pareadas.length ? 'ok' : 'info',
     titulo: significativas === datos.pareadas.length
       ? t.veredicto.todos(datos.pareadas.length)
       : t.veredicto.algunos(significativas, datos.pareadas.length),
-    detalle: t.veredicto.wilcoxon(pValor(peorP), num(datos.diseno.alfa, 2)),
+    detalle: t.veredicto.comprobado,
     valor: `${significativas}/${datos.pareadas.length}`,
   }];
   if (directo) hallazgos.push({
     tipo: 'ok',
     titulo: t.veredicto.directo(pct(directo.ahorroMedio, 1)),
-    detalle: t.veredicto.directoDetalle(intervalo(directo.ahorroIc), euros(directo.ahorroEurosMedio), datos.diseno.pedidos),
+    detalle: t.veredicto.directoDetalle(euros(directo.ahorroEurosMedio), datos.diseno.pedidos),
     valor: `−${pct(directo.ahorroMedio, 1)}`,
   });
   if (desdeRutia) hallazgos.push(mejora < 1 ? {
@@ -801,7 +818,7 @@ function Veredicto({ datos, metodo }: { datos: Evaluacion; metodo: Record<ClaveM
   if (cw) hallazgos.push({
     tipo: 'info',
     titulo: t.veredicto.cw,
-    detalle: t.veredicto.cwDetalle(pct(cw.ahorroMedio, 1), euros(cw.ahorroEurosMedio), cw.victorias, n),
+    detalle: t.veredicto.cwDetalle(cw.victorias, n),
     valor: `−${pct(cw.ahorroMedio, 1)}`,
   });
 
@@ -810,6 +827,11 @@ function Veredicto({ datos, metodo }: { datos: Evaluacion; metodo: Record<ClaveM
       <StripHead id="veredicto" title={t.veredicto.titulo}>
         <span>{t.veredicto.escenarios(n, datos.diseno.pedidos)}</span>
       </StripHead>
+      <p className="answer">{t.veredicto.masBarato(rutia.mejorEn, n)}</p>
+      <div className="wins" aria-hidden="true">
+        {Array.from({ length: n }, (_, indice) => <i key={indice} data-win={indice < rutia.mejorEn || undefined} />)}
+      </div>
+      <p className="ledger-note">{ganadores.size ? t.veredicto.ganaOtros(otros) : t.veredicto.ninguno}</p>
       <ul className="compliance findings">
         {hallazgos.map((hallazgo) => (
           <li key={hallazgo.titulo} data-cumple={hallazgo.tipo === 'ok' ? 'true' : 'info'}>
@@ -835,14 +857,6 @@ function Diseno({ datos }: { datos: Evaluacion }) {
         <span>{t.diseno.semilla(diseno.semilla)}</span>
       </StripHead>
       <p className="sheet-text">{t.diseno.texto(diseno.pedidos, diseno.pedidosTotales, palets)}</p>
-      <ul className="method-list">
-        {datos.metodos.map((m) => (
-          <li key={m.clave} data-clave={m.clave}>
-            <p className="method-name"><strong>{m.nombre}</strong><span>{m.familia}</span></p>
-            <p className="method-text">{m.descripcion}</p>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
@@ -1250,7 +1264,6 @@ function PlanReal({ datos }: { datos: Evaluacion }) {
   const x = (valor: number) => x0 + (valor / maximo) * (x1 - x0);
   const barraY = (fila: number) => arriba + fila * filaH + (estrecho ? 26 : (filaH - barraH) / 2);
   const rutia = datos.planReal.metodos.rutia;
-  const capacidad = datos.sensibilidad.parametros.find((parametro) => parametro.clave === 'palets_por_camion')?.base;
   const menosCamiones = filas.find(([clave, medida]) => clave !== 'rutia' && medida.rutas < rutia.rutas && medida.coste > rutia.coste);
 
   const mover = (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -1300,11 +1313,20 @@ function PlanReal({ datos }: { datos: Evaluacion }) {
         </div>
       </figure>
       <p className="ledger-note">
-        {capacidad ? t.plan.capacidad(capacidad, datos.planReal.viajesMinimos, rutia.rutas) : ''}
         {menosCamiones
           ? t.plan.menos(CORTO[menosCamiones[0]], menosCamiones[1].rutas, km(menosCamiones[1].km - rutia.km), euros(menosCamiones[1].coste - rutia.coste))
           : t.plan.ninguno}
       </p>
+      <Detalle label={t.plan.verMetodos}>
+        <ul className="method-list">
+          {datos.metodos.map((m) => (
+            <li key={m.clave} data-clave={m.clave}>
+              <p className="method-name"><strong>{m.nombre}</strong><span>{m.familia}</span></p>
+              <p className="method-text">{m.descripcion}</p>
+            </li>
+          ))}
+        </ul>
+      </Detalle>
       <Datos>
         <DataTable label={t.plan.tabla} columns={[
           { label: t.plan.cols.metodo }, { label: t.plan.cols.coste, numeric: true }, { label: t.plan.cols.rutas, numeric: true }, { label: t.plan.cols.km, numeric: true },
@@ -1337,7 +1359,7 @@ function Frescuras({ datos }: { datos: Evaluacion }) {
   const yMax = Math.ceil(mayor / 5) * 5;
   const izquierda = 34;
   const arriba = 26;
-  const fondo = 196;
+  const fondo = Math.min(380, Math.max(196, Math.round(ancho * 0.75)));
   const alto = fondo + 46;
   const x0 = izquierda;
   const x1 = Math.max(x0 + 120, ancho - 8);
@@ -1396,7 +1418,7 @@ function Frescuras({ datos }: { datos: Evaluacion }) {
         </div>
       </figure>
       <p className="ledger-note">
-        {t.frescura.nota(pct(valores[0] ?? 0, 1), pct(mediana, 1))}
+        {t.frescura.nota(pct(valores[0] ?? 0, 1))}
         {bajo === 0 ? t.frescura.ningunaBaja : t.frescura.bajan(contar(bajo, t.n.entregaBaja, t.n.entregasBajan))}
       </p>
     </section>
@@ -1479,7 +1501,7 @@ function Sensibilidad({ datos }: { datos: Evaluacion }) {
       <StripHead id="sensibilidad" title={t.sensibilidad.titulo}>
         <span>{t.sensibilidad.sub(euros(base.coste), base.rutas)}</span>
       </StripHead>
-      <p className="sheet-text">{t.sensibilidad.texto(pct(datos.sensibilidad.variacion), pct(datos.sensibilidad.variacion / 2))}</p>
+      <p className="sheet-text">{t.sensibilidad.texto}</p>
       <ul className="chart-legend" aria-hidden="true">
         <li><span className="key key--low" />{t.sensibilidad.bajo}</li>
         <li><span className="key key--high" />{t.sensibilidad.alto}</li>
@@ -1531,9 +1553,12 @@ function Sensibilidad({ datos }: { datos: Evaluacion }) {
       <p className="ledger-note">
         {sinCambio.length > 0 && t.sensibilidad.sinCambio(sinCambio.length, filas.length, base.rutas)}
         {cambian.length > 0 && t.sensibilidad.cambian(cambian.map((fila) => fila.nombre).join(` ${t.y} `), cambian.length === 1, cambian.map((fila) => t.sensibilidad.detalle(valorSupuesto(fila.bajo.valor, fila.unidad), fila.bajo.rutas, valorSupuesto(fila.alto.valor, fila.unidad), fila.alto.rutas)).join('. '))}
-        {precioDomina && t.sensibilidad.precio}
       </p>
       <Datos>
+        <p className="ledger-note">
+          {t.sensibilidad.variacion(pct(datos.sensibilidad.variacion), pct(datos.sensibilidad.variacion / 2))}
+          {precioDomina && t.sensibilidad.precio}
+        </p>
         <DataTable label={t.sensibilidad.tabla} columns={[
           { label: t.sensibilidad.cols.supuesto }, { label: t.sensibilidad.cols.base, numeric: true }, { label: t.sensibilidad.cols.valorBajo, numeric: true }, { label: t.sensibilidad.cols.costeBajo, numeric: true },
           { label: t.sensibilidad.cols.rutasBajo, numeric: true }, { label: t.sensibilidad.cols.valorAlto, numeric: true }, { label: t.sensibilidad.cols.costeAlto, numeric: true }, { label: t.sensibilidad.cols.rutasAlto, numeric: true },
@@ -1614,7 +1639,7 @@ function Estres({ datos }: { datos: Evaluacion }) {
       <StripHead id="estres" title={t.estres.titulo}>
         <span>{t.estres.sub(num(iteraciones))}</span>
       </StripHead>
-      <p className="sheet-text">{t.estres.texto(num(iteraciones))}</p>
+      <p className="sheet-text">{t.estres.texto}</p>
       <ul className="chart-legend">
         {curvas.map((curva) => (
           <li key={curva.inicio}>
@@ -1712,21 +1737,26 @@ function Limites({ datos }: { datos: Evaluacion }) {
   return (
     <section className="sheet" aria-labelledby="limites">
       <StripHead id="limites" title={t.limites.titulo} />
-      <ul className="rules limits">
-        <li>{t.limites.l1(num(datos.planReal.palets), datos.planReal.viajesMinimos, rutia.rutas)}</li>
-        <li>{t.limites.l2(datos.diseno.pedidosTotales)}</li>
-        <li>{t.limites.l3}</li>
-        {cw && <li>{t.limites.l4(pct(cw.ahorroMedio, 1), cw.significativa, nemenyiSepara)}</li>}
-        <li>{t.limites.l5}</li>
-        <li>{t.limites.l6}</li>
-      </ul>
-      <dl className="facts-grid reproducible">
-        <Fact label={t.limites.generado} value={fechaHora(datos.generado)} />
-        <Fact label={t.limites.semilla} value={datos.diseno.semilla} />
-        <Fact label={t.limites.remuestreos} value={num(datos.diseno.remuestreos)} />
-        <Fact label={t.limites.datos} value={<Code>GET /api/evaluacion</Code>} />
-        <Fact label={t.limites.codigo} value={<Code>backend/app/evaluacion.py</Code>} />
+      <dl className="limits-short">
+        {t.limites.corto(datos.diseno.pedidosTotales).map(([que, porque]) => <div key={que}><dt>{que}</dt><dd>{porque}</dd></div>)}
       </dl>
+      <Detalle label={t.limites.verTodo}>
+        <ul className="rules limits">
+          <li>{t.limites.l1(num(datos.planReal.palets), datos.planReal.viajesMinimos, rutia.rutas)}</li>
+          <li>{t.limites.l2(datos.diseno.pedidosTotales)}</li>
+          <li>{t.limites.l3}</li>
+          {cw && <li>{t.limites.l4(pct(cw.ahorroMedio, 1), cw.significativa, nemenyiSepara)}</li>}
+          <li>{t.limites.l5}</li>
+          <li>{t.limites.l6}</li>
+        </ul>
+        <dl className="facts-grid reproducible">
+          <Fact label={t.limites.generado} value={fechaHora(datos.generado)} />
+          <Fact label={t.limites.semilla} value={datos.diseno.semilla} />
+          <Fact label={t.limites.remuestreos} value={num(datos.diseno.remuestreos)} />
+          <Fact label={t.limites.datos} value={<Code>GET /api/evaluacion</Code>} />
+          <Fact label={t.limites.codigo} value={<Code>backend/app/evaluacion.py</Code>} />
+        </dl>
+      </Detalle>
     </section>
   );
 }

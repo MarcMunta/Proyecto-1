@@ -1,9 +1,9 @@
 import { useId, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useApi, type Aprendizaje, type Flota, type PuntoFlota, type Riesgo } from './api';
-import { ChartTip, columna, Datos, puntero, useAncho, type Tip } from './Evaluation';
+import { ChartTip, columna, puntero, useAncho, type Tip } from './Evaluation';
 import { contar, euros, fechaHora, num, pct, pValor } from './format';
 import { textos, useTextos } from './i18n';
-import { Cargado, Code, DataTable, Fact, StripHead } from './ui';
+import { Cargado, Code, DataTable, Detalle, Fact, StripHead } from './ui';
 import './insights.css';
 
 /* Tres respuestas que el plan por sí solo no da: cuántos camiones comprar (flota mínima e inversión),
@@ -19,7 +19,10 @@ const T = textos({
       titulo: 'Flota mínima e inversión',
       sub: (rutas: number) => `${rutas} rutas · mismas rutas, distinto número de camiones`,
       objetivo: 'Plazo objetivo',
-      objetivoAyuda: 'Días como máximo desde que un pedido está fabricado hasta que se entrega',
+      objetivoAyuda: 'Días desde que el pedido está fabricado hasta que se entrega',
+      respuesta: (plazo: string, camiones: string, inversion: string) => `Para entregar en ${plazo} como mucho: ${camiones}, ${inversion}.`,
+      ahora: (camiones: string, plazo: string) => ` El plan usa ${camiones} y el peor pedido tarda ${plazo}.`,
+      verCifras: 'Ver cifras y supuestos',
       minima: 'Flota mínima',
       minimaValor: (camiones: string, conductores: string) => `${camiones} · ${conductores}`,
       ninguna: 'Ninguna flota lo consigue',
@@ -32,10 +35,8 @@ const T = textos({
       actual: 'Plan actual',
       actualValor: (camiones: string, plazo: string, espera: string) => `${camiones} · ${plazo} · espera media ${espera}`,
       nota: (inversion: string, ratio: string) =>
-        'Las rutas no dependen del número de camiones: el modelo las forma primero y el cuadrante las reparte después. '
-        + 'Con menos camiones las rutas esperan en la base a que quede uno libre; como la fabricación se sincroniza con la salida, '
-        + `la frescura no cambia y lo que se alarga es el plazo de entrega. Supuestos: ${inversion} por camión frigorífico `
-        + `y ${ratio} conductores por camión, como en el plan base.`,
+        'Con menos camiones, las rutas esperan en la base a que quede uno libre. La frescura no cambia, porque se fabrica justo antes de salir: '
+        + `lo que crece es el plazo. Supuestos: ${inversion} por camión frigorífico y ${ratio} conductores por camión.`,
       eje: 'Camiones propios',
       ejeY: 'Plazo del peor pedido (días)',
       objetivoLinea: (d: string) => `Objetivo · ${d}`,
@@ -54,7 +55,7 @@ const T = textos({
     },
     riesgo: {
       titulo: 'Riesgo del plan',
-      sub: (muestras: string) => `${muestras} simulaciones con tráfico, incidencias y descargas inciertas`,
+      sub: (muestras: string) => `${muestras} simulaciones con tráfico e imprevistos`,
       esperado: 'Coste esperado',
       esperadoValor: (medio: string, sobre: string) => `${medio} · ${sobre} sobre el plan`,
       intervalo: 'Intervalo del 90 %',
@@ -76,13 +77,25 @@ const T = textos({
         `Cada tramo tarda su tiempo previsto × un factor aleatorio (de media ${sesgo} más, dispersión ${sigma}); `
         + `una ruta de cada ${prob} sufre además una incidencia de ${desde} a ${hasta} h, y las descargas varían un ${descarga}. `
         + 'Las rutas mantienen su orden de paradas y se vuelven a aplicar todas las reglas: pausas, noches fuera, gasóleo y frescura.',
-      lectura: (prob: string): string => prob === '0'
-        ? 'Ninguna simulación deja una entrega por debajo de la frescura mínima: el margen del plan absorbe los retrasos. Lo que sí cuesta son las noches extra.'
-        : `En ${prob} de las simulaciones alguna entrega queda por debajo de la frescura mínima: conviene vigilar las rutas de la tabla.`,
+      respuesta: (prob: string): string => prob === '0'
+        ? 'Aunque haya retrasos, ninguna entrega baja de la frescura mínima.'
+        : `En el ${prob} de las simulaciones alguna entrega baja de la frescura mínima.`,
+      sobrecoste: (p: string) => ` El coste sube un ${p} de media.`,
+      verCifras: 'Ver cifras y rutas más expuestas',
     },
     aprende: {
-      titulo: 'Aprendizaje a partir de la experiencia',
-      sub: (n: number, pedidos: string) => `${n} escenarios resueltos · ${pedidos} pedidos`,
+      titulo: 'Machine learning: qué ha aprendido',
+      idea: 'Dos números deciden qué viajes se juntan primero. El modelo no los trae fijos: los ha aprendido probando.',
+      pasos: (parejas: number, escenarios: number, l: string, m: string, nuevos: number) => [
+        { titulo: 'Prueba', texto: `${parejas} parejas de números en ${escenarios} escenarios` },
+        { titulo: 'Elige', texto: `La más barata: λ = ${l} y μ = ${m}` },
+        { titulo: 'Comprueba', texto: `En ${nuevos} escenarios que no había visto` },
+      ],
+      ahorra: (e: string, p: string) => `En el plan real ahorra ${e} (${p}).`,
+      pocoSeguro: ' Es poco y puede ser casualidad: casi todo el ahorro viene de la optimización.',
+      seguro: ' La mejora se repite en los escenarios nuevos.',
+      verCifras: 'Ver la fórmula y los resultados',
+      sub: (n: number, pedidos: string) => `${n} escenarios · ${pedidos} pedidos`,
       texto: 'Clarke-Wright decide qué viajes unir primero con un ahorro. Rutia usa la versión generalizada de Paessens (1988), '
         + 's = d(i,0) + d(0,j) − λ·d(i,j) + μ·|d(i,0) − d(0,j)|, y en lugar de fijar λ y μ a mano los aprende: prueba cada pareja en '
         + 'escenarios ya resueltos (generados con capitales de España, Portugal y Andorra, y trozos de los pedidos reales) y se queda con la '
@@ -118,7 +131,10 @@ const T = textos({
       titulo: 'Minimum fleet and investment',
       sub: (rutas: number) => `${rutas} routes · same routes, different number of trucks`,
       objetivo: 'Target lead time',
-      objetivoAyuda: 'Maximum days from when an order is manufactured to when it is delivered',
+      objetivoAyuda: 'Days from when the order is manufactured to when it is delivered',
+      respuesta: (plazo: string, camiones: string, inversion: string) => `To deliver within ${plazo}: ${camiones}, ${inversion}.`,
+      ahora: (camiones: string, plazo: string) => ` The plan uses ${camiones}, and the worst order takes ${plazo}.`,
+      verCifras: 'See figures and assumptions',
       minima: 'Minimum fleet',
       minimaValor: (camiones: string, conductores: string) => `${camiones} · ${conductores}`,
       ninguna: 'No fleet achieves it',
@@ -131,10 +147,8 @@ const T = textos({
       actual: 'Current plan',
       actualValor: (camiones: string, plazo: string, espera: string) => `${camiones} · ${plazo} · average wait ${espera}`,
       nota: (inversion: string, ratio: string) =>
-        'Routes do not depend on the number of trucks: the model builds them first and the roster assigns them afterwards. '
-        + 'With fewer trucks, routes wait at the base for one to become free; since manufacturing is synchronised with departure, '
-        + `freshness does not change and what grows is the delivery lead time. Assumptions: ${inversion} per refrigerated truck `
-        + `and ${ratio} drivers per truck, as in the base plan.`,
+        'With fewer trucks, routes wait at the base for one to become free. Freshness does not change, because goods are made just before departure: '
+        + `what grows is the lead time. Assumptions: ${inversion} per refrigerated truck and ${ratio} drivers per truck.`,
       eje: 'Own trucks',
       ejeY: 'Lead time of the worst order (days)',
       objetivoLinea: (d: string) => `Target · ${d}`,
@@ -153,7 +167,7 @@ const T = textos({
     },
     riesgo: {
       titulo: 'Plan risk',
-      sub: (muestras: string) => `${muestras} simulations with uncertain traffic, incidents and unloading`,
+      sub: (muestras: string) => `${muestras} simulations with traffic and incidents`,
       esperado: 'Expected cost',
       esperadoValor: (medio: string, sobre: string) => `${medio} · ${sobre} above the plan`,
       intervalo: '90 % interval',
@@ -175,13 +189,25 @@ const T = textos({
         `Each leg takes its planned time × a random factor (${sesgo} more on average, spread ${sigma}); `
         + `one route in ${prob} also suffers an incident of ${desde} to ${hasta} h, and unloading varies by ${descarga}. `
         + 'Routes keep their stop order and every rule is applied again: breaks, nights away, diesel and freshness.',
-      lectura: (prob: string): string => prob === '0'
-        ? 'No simulation leaves a delivery below the minimum freshness: the plan’s margin absorbs the delays. What does cost money is the extra nights.'
-        : `In ${prob} of simulations some delivery falls below the minimum freshness: keep an eye on the routes in the table.`,
+      respuesta: (prob: string): string => prob === '0'
+        ? 'Even with delays, no delivery falls below the minimum freshness.'
+        : `In ${prob} of the simulations some delivery falls below the minimum freshness.`,
+      sobrecoste: (p: string) => ` The cost rises by ${p} on average.`,
+      verCifras: 'See figures and most exposed routes',
     },
     aprende: {
-      titulo: 'Learning from experience',
-      sub: (n: number, pedidos: string) => `${n} solved scenarios · ${pedidos} orders`,
+      titulo: 'Machine learning: what it has learned',
+      idea: 'Two numbers decide which trips are joined first. The model does not have them fixed: it learned them by trying.',
+      pasos: (parejas: number, escenarios: number, l: string, m: string, nuevos: number) => [
+        { titulo: 'Try', texto: `${parejas} pairs of numbers in ${escenarios} scenarios` },
+        { titulo: 'Choose', texto: `The cheapest: λ = ${l} and μ = ${m}` },
+        { titulo: 'Check', texto: `In ${nuevos} scenarios it had not seen` },
+      ],
+      ahorra: (e: string, p: string) => `In the real plan it saves ${e} (${p}).`,
+      pocoSeguro: ' That is little and may be chance: almost all the saving comes from the optimisation.',
+      seguro: ' The improvement holds in the new scenarios.',
+      verCifras: 'See the formula and the results',
+      sub: (n: number, pedidos: string) => `${n} scenarios · ${pedidos} orders`,
       texto: 'Clarke-Wright decides which trips to merge first using a saving. Rutia uses the generalised version by Paessens (1988), '
         + 's = d(i,0) + d(0,j) − λ·d(i,j) + μ·|d(i,0) − d(0,j)|, and instead of fixing λ and μ by hand it learns them: it tries every pair on '
         + 'already-solved scenarios (generated with capitals of Spain, Portugal and Andorra, plus slices of the real orders) and keeps the one '
@@ -217,7 +243,10 @@ const T = textos({
       titulo: 'Flota mínima i inversió',
       sub: (rutas: number) => `${rutas} rutes · mateixes rutes, diferent nombre de camions`,
       objetivo: 'Termini objectiu',
-      objetivoAyuda: 'Dies com a màxim des que una comanda està fabricada fins que es lliura',
+      objetivoAyuda: 'Dies des que la comanda està fabricada fins que es lliura',
+      respuesta: (plazo: string, camiones: string, inversion: string) => `Per lliurar en ${plazo} com a màxim: ${camiones}, ${inversion}.`,
+      ahora: (camiones: string, plazo: string) => ` El pla fa servir ${camiones} i la pitjor comanda triga ${plazo}.`,
+      verCifras: 'Mostra les xifres i els supòsits',
       minima: 'Flota mínima',
       minimaValor: (camiones: string, conductores: string) => `${camiones} · ${conductores}`,
       ninguna: 'Cap flota ho aconsegueix',
@@ -230,10 +259,8 @@ const T = textos({
       actual: 'Pla actual',
       actualValor: (camiones: string, plazo: string, espera: string) => `${camiones} · ${plazo} · espera mitjana ${espera}`,
       nota: (inversion: string, ratio: string) =>
-        'Les rutes no depenen del nombre de camions: el model les forma primer i el quadrant les reparteix després. '
-        + 'Amb menys camions les rutes esperen a la base que en quedi un de lliure; com que la fabricació se sincronitza amb la sortida, '
-        + `la frescor no canvia i el que s’allarga és el termini de lliurament. Supòsits: ${inversion} per camió frigorífic `
-        + `i ${ratio} conductors per camió, com en el pla base.`,
+        'Amb menys camions, les rutes esperen a la base que en quedi un de lliure. La frescor no canvia, perquè es fabrica just abans de sortir: '
+        + `el que creix és el termini. Supòsits: ${inversion} per camió frigorífic i ${ratio} conductors per camió.`,
       eje: 'Camions propis',
       ejeY: 'Termini de la pitjor comanda (dies)',
       objetivoLinea: (d: string) => `Objectiu · ${d}`,
@@ -252,7 +279,7 @@ const T = textos({
     },
     riesgo: {
       titulo: 'Risc del pla',
-      sub: (muestras: string) => `${muestras} simulacions amb trànsit, incidències i descàrregues incertes`,
+      sub: (muestras: string) => `${muestras} simulacions amb trànsit i imprevistos`,
       esperado: 'Cost esperat',
       esperadoValor: (medio: string, sobre: string) => `${medio} · ${sobre} sobre el pla`,
       intervalo: 'Interval del 90 %',
@@ -274,13 +301,25 @@ const T = textos({
         `Cada tram triga el temps previst × un factor aleatori (de mitjana ${sesgo} més, dispersió ${sigma}); `
         + `una ruta de cada ${prob} pateix a més una incidència de ${desde} a ${hasta} h, i les descàrregues varien un ${descarga}. `
         + 'Les rutes mantenen l’ordre de parades i es tornen a aplicar totes les regles: pauses, nits fora, gasoil i frescor.',
-      lectura: (prob: string): string => prob === '0'
-        ? 'Cap simulació deixa un lliurament per sota de la frescor mínima: el marge del pla absorbeix els retards. El que sí que costa són les nits extra.'
-        : `En ${prob} de les simulacions algun lliurament queda per sota de la frescor mínima: cal vigilar les rutes de la taula.`,
+      respuesta: (prob: string): string => prob === '0'
+        ? 'Encara que hi hagi retards, cap lliurament baixa de la frescor mínima.'
+        : `En el ${prob} de les simulacions algun lliurament baixa de la frescor mínima.`,
+      sobrecoste: (p: string) => ` El cost puja un ${p} de mitjana.`,
+      verCifras: 'Mostra les xifres i les rutes més exposades',
     },
     aprende: {
-      titulo: 'Aprenentatge a partir de l’experiència',
-      sub: (n: number, pedidos: string) => `${n} escenaris resolts · ${pedidos} comandes`,
+      titulo: 'Machine learning: què ha après',
+      idea: 'Dos números decideixen quins viatges s’ajunten primer. El model no els porta fixos: els ha après provant.',
+      pasos: (parejas: number, escenarios: number, l: string, m: string, nuevos: number) => [
+        { titulo: 'Prova', texto: `${parejas} parelles de números en ${escenarios} escenaris` },
+        { titulo: 'Tria', texto: `La més barata: λ = ${l} i μ = ${m}` },
+        { titulo: 'Comprova', texto: `En ${nuevos} escenaris que no havia vist` },
+      ],
+      ahorra: (e: string, p: string) => `En el pla real estalvia ${e} (${p}).`,
+      pocoSeguro: ' És poc i pot ser casualitat: gairebé tot l’estalvi ve de l’optimització.',
+      seguro: ' La millora es repeteix en els escenaris nous.',
+      verCifras: 'Mostra la fórmula i els resultats',
+      sub: (n: number, pedidos: string) => `${n} escenaris · ${pedidos} comandes`,
       texto: 'Clarke-Wright decideix quins viatges uneix primer amb un estalvi. Rutia fa servir la versió generalitzada de Paessens (1988), '
         + 's = d(i,0) + d(0,j) − λ·d(i,j) + μ·|d(i,0) − d(0,j)|, i en lloc de fixar λ i μ a mà els aprèn: prova cada parella en '
         + 'escenaris ja resolts (generats amb capitals d’Espanya, Portugal i Andorra, i trossos de les comandes reals) i es queda amb la '
@@ -368,18 +407,22 @@ export function FleetBody({ datos }: { datos: Flota }) {
   const t = useTextos(T);
   const { minima, menorPlazo, actual } = datos;
   return <>
-    <dl className="facts-grid">
-      <Fact label={t.flota.minima} value={minima
-        ? t.flota.minimaValor(contar(minima.camiones, t.camion, t.camiones), contar(minima.conductores, t.conductor, t.conductores))
-        : t.flota.ninguna} />
-      {minima && <Fact label={t.flota.inversion} value={t.flota.inversionValor(euros(minima.inversion), euros(datos.inversionCamion))} />}
-      {minima && <Fact label={t.flota.plazo} value={t.flota.plazoValor(dias(minima.plazoMaxDias ?? 0, t), dias(minima.plazoMedioDias ?? 0, t))} />}
-      <Fact label={t.flota.sinEsperas} value={t.flota.sinEsperasValor(contar(menorPlazo.camiones, t.camion, t.camiones), euros(menorPlazo.inversion), dias(menorPlazo.plazoMaxDias ?? 0, t))} />
-      {actual.cabe && <Fact label={t.flota.actual} value={t.flota.actualValor(contar(actual.camiones, t.camion, t.camiones), dias(actual.plazoMaxDias ?? 0, t), dias(actual.esperaMediaDias ?? 0, t))} />}
-    </dl>
+    <p className="answer">
+      {minima ? t.flota.respuesta(contar(datos.objetivoDias, t.dia, t.dias), contar(minima.camiones, t.camion, t.camiones), euros(minima.inversion)) : `${t.flota.ninguna}.`}
+      {actual.cabe && t.flota.ahora(contar(actual.camiones, t.camion, t.camiones), dias(actual.plazoMaxDias ?? 0, t))}
+    </p>
     <FleetCurve datos={datos} />
-    <p className="ledger-note">{t.flota.nota(euros(datos.inversionCamion), num(datos.conductoresPorCamion, 1))}</p>
-    <Datos>
+    <Detalle label={t.flota.verCifras}>
+      <dl className="facts-grid">
+        <Fact label={t.flota.minima} value={minima
+          ? t.flota.minimaValor(contar(minima.camiones, t.camion, t.camiones), contar(minima.conductores, t.conductor, t.conductores))
+          : t.flota.ninguna} />
+        {minima && <Fact label={t.flota.inversion} value={t.flota.inversionValor(euros(minima.inversion), euros(datos.inversionCamion))} />}
+        {minima && <Fact label={t.flota.plazo} value={t.flota.plazoValor(dias(minima.plazoMaxDias ?? 0, t), dias(minima.plazoMedioDias ?? 0, t))} />}
+        <Fact label={t.flota.sinEsperas} value={t.flota.sinEsperasValor(contar(menorPlazo.camiones, t.camion, t.camiones), euros(menorPlazo.inversion), dias(menorPlazo.plazoMaxDias ?? 0, t))} />
+        {actual.cabe && <Fact label={t.flota.actual} value={t.flota.actualValor(contar(actual.camiones, t.camion, t.camiones), dias(actual.plazoMaxDias ?? 0, t), dias(actual.esperaMediaDias ?? 0, t))} />}
+      </dl>
+      <p className="ledger-note">{t.flota.nota(euros(datos.inversionCamion), num(datos.conductoresPorCamion, 1))}</p>
       <DataTable label={t.flota.tabla} columns={[
         { label: t.flota.cols.camiones, numeric: true }, { label: t.flota.cols.conductores, numeric: true },
         { label: t.flota.cols.inversion, numeric: true }, { label: t.flota.cols.plazoMax, numeric: true },
@@ -392,7 +435,7 @@ export function FleetBody({ datos }: { datos: Flota }) {
             dias(p.esperaMediaDias ?? 0, t), p.desdePedidoMaxDias == null ? '—' : dias(p.desdePedidoMaxDias, t), p.ultimaLlegada ? fechaHora(p.ultimaLlegada) : '—']
           : [num(p.camiones), num(p.conductores), euros(p.inversion), t.flota.noCabe, '—', '—', '—', '—'],
       }))} />
-    </Datos>
+    </Detalle>
   </>;
 }
 
@@ -523,26 +566,31 @@ function RiskBody({ datos }: { datos: Riesgo }) {
   const { plan, diseno } = datos;
   const prob = pct(plan.probAlgunaBajoUmbral, plan.probAlgunaBajoUmbral > 0 && plan.probAlgunaBajoUmbral < 0.01 ? 1 : 0);
   return <>
-    <dl className="facts-grid">
-      <Fact label={t.riesgo.esperado} value={t.riesgo.esperadoValor(euros(plan.costeMedio), puntos(plan.sobrecosteMedioPct, 1))} />
-      <Fact label={t.riesgo.intervalo} value={`${euros(plan.costeP5)} – ${euros(plan.costeP95)}`} />
-      <Fact label={t.riesgo.bajo} value={t.riesgo.bajoValor(prob)} />
-      <Fact label={t.riesgo.noches} value={t.riesgo.nochesValor(num(plan.nochesExtraMedia, 1))} />
-      <Fact label={t.riesgo.frescura} value={t.riesgo.frescuraValor(pct(plan.frescuraMinP5, 1), pct(plan.frescuraMinPlan, 1))} />
-    </dl>
+    <p className="answer">
+      {t.riesgo.respuesta(plan.probAlgunaBajoUmbral === 0 ? '0' : prob)}
+      {plan.sobrecosteMedioPct > 0 && t.riesgo.sobrecoste(pct(plan.sobrecosteMedioPct / 100, 1))}
+    </p>
     <RiskHistogram datos={datos} />
-    <p className="sheet-text">{t.riesgo.lectura(plan.probAlgunaBajoUmbral === 0 ? '0' : prob)}</p>
-    <h3 className="sheet-subhead">{t.riesgo.rutasTitulo}</h3>
-    <DataTable label={t.riesgo.rutasTitulo} columns={[
-      { label: t.riesgo.cols.ruta }, { label: t.riesgo.cols.noche, numeric: true }, { label: t.riesgo.cols.retraso, numeric: true },
-      { label: t.riesgo.cols.retrasoP95, numeric: true }, { label: t.riesgo.cols.frescura, numeric: true }, { label: t.riesgo.cols.coste, numeric: true },
-    ]} rows={datos.rutas.slice(0, 6).map((r) => ({
-      id: r.id,
-      cells: [<a key={r.id} href={`#rutas/${r.id}`}><Code>{r.id}</Code></a>, pct(r.probNocheExtra), t.riesgo.horas(num(r.retrasoMedioH, 1)),
-        t.riesgo.horas(num(r.retrasoP95H, 1)), pct(r.frescuraP5, 1), euros(r.costeP95)],
-    }))} />
-    <p className="ledger-note">{t.riesgo.nota(pct(diseno.sesgo - 1), pct(diseno.sigma_tramo), num(Math.round(1 / diseno.prob_incidencia)),
-      num(diseno.incidenciaH[0], 1), num(diseno.incidenciaH[1], 1), pct(diseno.sigma_descarga))}</p>
+    <Detalle label={t.riesgo.verCifras}>
+      <dl className="facts-grid">
+        <Fact label={t.riesgo.esperado} value={t.riesgo.esperadoValor(euros(plan.costeMedio), puntos(plan.sobrecosteMedioPct, 1))} />
+        <Fact label={t.riesgo.intervalo} value={`${euros(plan.costeP5)} – ${euros(plan.costeP95)}`} />
+        <Fact label={t.riesgo.bajo} value={t.riesgo.bajoValor(prob)} />
+        <Fact label={t.riesgo.noches} value={t.riesgo.nochesValor(num(plan.nochesExtraMedia, 1))} />
+        <Fact label={t.riesgo.frescura} value={t.riesgo.frescuraValor(pct(plan.frescuraMinP5, 1), pct(plan.frescuraMinPlan, 1))} />
+      </dl>
+      <h3 className="sheet-subhead">{t.riesgo.rutasTitulo}</h3>
+      <DataTable label={t.riesgo.rutasTitulo} columns={[
+        { label: t.riesgo.cols.ruta }, { label: t.riesgo.cols.noche, numeric: true }, { label: t.riesgo.cols.retraso, numeric: true },
+        { label: t.riesgo.cols.retrasoP95, numeric: true }, { label: t.riesgo.cols.frescura, numeric: true }, { label: t.riesgo.cols.coste, numeric: true },
+      ]} rows={datos.rutas.slice(0, 6).map((r) => ({
+        id: r.id,
+        cells: [<a key={r.id} href={`#rutas/${r.id}`}><Code>{r.id}</Code></a>, pct(r.probNocheExtra), t.riesgo.horas(num(r.retrasoMedioH, 1)),
+          t.riesgo.horas(num(r.retrasoP95H, 1)), pct(r.frescuraP5, 1), euros(r.costeP95)],
+      }))} />
+      <p className="ledger-note">{t.riesgo.nota(pct(diseno.sesgo - 1), pct(diseno.sigma_tramo), num(Math.round(1 / diseno.prob_incidencia)),
+        num(diseno.incidenciaH[0], 1), num(diseno.incidenciaH[1], 1), pct(diseno.sigma_descarga))}</p>
+    </Detalle>
   </>;
 }
 
@@ -619,23 +667,37 @@ export function LearningSection() {
   if (carga.estado !== 'listo') return null;   // sin aprendizaje, el modelo usa el clásico y no hay nada que contar
   const datos = carga.datos;
   const significativa = datos.prueba.pValor < 0.05;
+  const ahorro = datos.real.costeClasico - datos.real.costeAprendido;
   return (
     <section className="sheet" aria-labelledby="aprendizaje">
       <StripHead id="aprendizaje" title={t.aprende.titulo}>
         <span>{t.aprende.sub(datos.experiencia.entrenamiento, num(datos.experiencia.pedidosEntrenamiento))}</span>
       </StripHead>
-      <p className="sheet-text">{t.aprende.texto}</p>
-      <dl className="facts-grid">
-        <Fact label={t.aprende.elegido} value={datos.adoptado
-          ? t.aprende.elegidoValor(num(datos.activo.lambda, 1), num(datos.activo.mu, 1)) : t.aprende.clasico} />
-        <Fact label={t.aprende.entrenamiento} value={t.aprende.mejora(puntos(datos.mejorEntrenamiento.entrenamientoPct))} />
-        <Fact label={t.aprende.prueba} value={t.aprende.pruebaValor(puntos(-datos.prueba.mejoraPct), datos.prueba.gana, datos.prueba.empata, datos.prueba.pierde)} />
-        <Fact label={t.aprende.significacion} value={pValor(datos.prueba.pValor)} />
-        <Fact label={t.aprende.real} value={t.aprende.realValor(euros(datos.real.costeClasico), euros(datos.real.costeAprendido))} />
-      </dl>
-      <LearningGrid datos={datos} />
-      <p className="ledger-note">{datos.adoptado ? t.aprende.honesto(significativa) : t.aprende.noAdoptado}</p>
-      <p className="ledger-note">{t.aprende.repetir} <Code>uv run python scripts/aprender.py</Code> · {t.aprende.generado(fechaHora(datos.generado), num(datos.segundos))}</p>
+      <p className="answer">{t.aprende.idea}</p>
+      <ol className="learn-steps">
+        {t.aprende.pasos(datos.rejilla.length, datos.experiencia.entrenamiento, num(datos.elegido.lambda, 1), num(datos.elegido.mu, 1), datos.experiencia.prueba)
+          .map((paso) => <li key={paso.titulo}><strong>{paso.titulo}</strong><span>{paso.texto}</span></li>)}
+      </ol>
+      <p className="answer">
+        {!datos.adoptado ? t.aprende.noAdoptado : <>
+          {ahorro > 0 && t.aprende.ahorra(euros(ahorro), pct(ahorro / datos.real.costeClasico, 1))}
+          {significativa ? t.aprende.seguro : t.aprende.pocoSeguro}
+        </>}
+      </p>
+      <Detalle label={t.aprende.verCifras}>
+        <p className="sheet-text">{t.aprende.texto}</p>
+        <dl className="facts-grid">
+          <Fact label={t.aprende.elegido} value={datos.adoptado
+            ? t.aprende.elegidoValor(num(datos.activo.lambda, 1), num(datos.activo.mu, 1)) : t.aprende.clasico} />
+          <Fact label={t.aprende.entrenamiento} value={t.aprende.mejora(puntos(datos.mejorEntrenamiento.entrenamientoPct))} />
+          <Fact label={t.aprende.prueba} value={t.aprende.pruebaValor(puntos(-datos.prueba.mejoraPct), datos.prueba.gana, datos.prueba.empata, datos.prueba.pierde)} />
+          <Fact label={t.aprende.significacion} value={pValor(datos.prueba.pValor)} />
+          <Fact label={t.aprende.real} value={t.aprende.realValor(euros(datos.real.costeClasico), euros(datos.real.costeAprendido))} />
+        </dl>
+        <LearningGrid datos={datos} />
+        <p className="ledger-note">{datos.adoptado ? t.aprende.honesto(significativa) : t.aprende.noAdoptado}</p>
+        <p className="ledger-note">{t.aprende.repetir} <Code>uv run python scripts/aprender.py</Code> · {t.aprende.generado(fechaHora(datos.generado), num(datos.segundos))}</p>
+      </Detalle>
     </section>
   );
 }

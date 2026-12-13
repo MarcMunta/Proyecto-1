@@ -41,7 +41,7 @@ export function num(value: number, digits = 0) {
 }
 
 /** 0,811 → «81 %» (en inglés, «81%»). */
-export const pct = (ratio: number, digits = 0) => `${num(ratio * 100, digits)}${english() ? '' : ' '}%`;
+export const pct = (ratio: number, digits = 0) => `${num(ratio * 100, digits)}${english() ? '' : '\u00a0'}%`;
 export const euros = (value: number, cents = false) => (cents ? euroCentsFormat : euroFormat).format(value);
 export const km = (value: number) => `${num(value)} km`;
 /** Count with its noun in singular or plural: `contar(1, 'noche', 'noches')` → "1 noche". */
