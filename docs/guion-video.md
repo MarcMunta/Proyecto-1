@@ -6,7 +6,7 @@ Vídeo de demostración de Rutia para la entrega: **8 minutos** como máximo, en
 
 | Qué | Cómo |
 | --- | --- |
-| Arranque | API y web arrancadas como en el [manual](manual-usuario.md#1-antes-de-empezar). Abrir antes **Evaluación** una vez para que ya esté calculada |
+| Arranque | API y web arrancadas como en el [manual](../Manual/1-instalacion-y-despliegue.md#5-modo-desarrollo). Abrir antes **Evaluación** una vez para que ya esté calculada |
 | Navegador | Ventana a 1920 × 1080, zoom 100 %, sin marcadores ni extensiones a la vista, modo invitado |
 | Idioma | Español (se cambia en la escena 9) |
 | Mapa | Con token de Mapbox si se quiere el 3D; **que el archivo `.env.local` no salga nunca en pantalla** |

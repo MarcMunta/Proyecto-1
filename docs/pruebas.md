@@ -181,7 +181,7 @@ El aviso es de una librería (deprecación interna), no del código de Rutia. Lo
 
 ## 6. Pruebas de aceptación
 
-Hechas a mano en la aplicación real (API + web con los datos de la BBDD), con un navegador automatizado a 1440 × 900 y a 390 × 844. Cada una sigue un caso de uso de [casos-de-uso.md](casos-de-uso.md). Las capturas del [manual](manual-usuario.md) son de estas pruebas.
+Hechas a mano en la aplicación real (API + web con los datos de la BBDD), con un navegador automatizado a 1440 × 900 y a 390 × 844. Cada una sigue un caso de uso de [casos-de-uso.md](casos-de-uso.md). Las capturas del [manual](../Manual/2-manual-de-uso.md) son de estas pruebas.
 
 | Id | Caso de uso | Pasos | Resultado esperado | Resultado | Estado |
 | --- | --- | --- | --- | --- | --- |

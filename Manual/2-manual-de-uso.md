@@ -1,10 +1,12 @@
-# Manual de usuario de Rutia
+# Manual de uso de Rutia
 
-Guía paso a paso para el **jefe de tráfico** de IA Delivery SL y para quien prepare escenarios. Cada sección dice para qué sirve la pantalla, cómo se usa y un ejemplo con las cifras reales del plan.
+Para el **jefe de tráfico** y para quien prepare escenarios. Cada apartado dice para qué sirve la pantalla, cómo se usa y un ejemplo con cifras reales.
+
+> ¿Primera vez o con prisa? Empieza por la [guía rápida](3-guia-rapida.md), de una página.
 
 ## Índice
 
-1. [Antes de empezar](#1-antes-de-empezar)
+1. [Rutia en un minuto](#1-rutia-en-un-minuto)
 2. [La barra superior](#2-la-barra-superior)
 3. [Plan: qué sale hoy](#3-plan-qué-sale-hoy)
 4. [Rutas y navegación](#4-rutas-y-navegación)
@@ -19,35 +21,62 @@ Guía paso a paso para el **jefe de tráfico** de IA Delivery SL y para quien pr
 
 ---
 
-## 1. Antes de empezar
+## 1. Rutia en un minuto
 
-### Qué necesitas
+Rutia decide **qué pedidos viajan juntos, en qué camión y en qué orden**, para gastar menos y que la comida llegue fresca.
 
-- Un navegador actual (Chrome, Edge, Firefox o Safari).
-- El ordenador donde corre Rutia, con **Node.js 20.19+** y **[uv](https://docs.astral.sh/uv/)** instalados. No hace falta internet: el plan, las carreteras y el mapa base están guardados.
-
-### Arrancar Rutia
-
-Abre dos terminales en la carpeta del proyecto.
-
-**Terminal 1 — la API** (el cerebro):
-
-```powershell
-cd backend
-uv sync
-uv run uvicorn app.api:app --host 127.0.0.1 --port 8000
+```mermaid
+flowchart LR
+    A["<b>133 pedidos</b><br/>de la base de datos"] --> B["<b>Rutia</b><br/>junta, ordena y<br/>cumple las normas"] --> C["<b>45 rutas</b><br/>en 10 camiones"] --> D["<b>−59,5 % de coste</b><br/>166.527 € → 67.511 €"]
+    classDef clave fill:#4a2a86,stroke:#4a2a86,color:#ffffff
+    class B clave
 ```
 
-**Terminal 2 — la web**:
+### Abrir Rutia
 
-```powershell
-npm.cmd ci
-npm.cmd run dev
+| Dónde | Cómo | Qué puedes hacer |
+| --- | --- | --- |
+| **En tu ordenador** | Arráncala ([instrucciones](1-instalacion-y-despliegue.md#4-arrancar-y-comprobar)) y abre <http://127.0.0.1:8000/> | Todo |
+| **Demo en línea** | <https://marcmunta.github.io/Proyecto-1/> | Todo, menos calcular con valores nuevos: trae escenarios ya calculados |
+
+### ¿Qué pantalla abro?
+
+| Para… | Quiero saber… | Pantalla |
+| --- | --- | --- |
+| **Trabajar hoy** | ¿Qué camión sale y con qué? | **Plan** |
+| | ¿Por dónde va y dónde para? | **Rutas** |
+| | ¿Cuándo llega un pedido? | **Pedidos** |
+| | ¿Cuánto dura un producto? | **Productos** |
+| **Decidir** | ¿Cómo lo ha decidido? ¿Y si sube el gasóleo? | **Planificador IA** |
+| | ¿Y con otros pedidos? | **Escenarios** |
+| **Comprobar** | ¿Me puedo fiar del modelo? | **Evaluación** |
+| | ¿Estaban bien los datos? | **Calidad de datos** |
+
+### Un día con Rutia
+
+```mermaid
+flowchart LR
+    A["<b>1. Plan</b><br/>mira qué sale hoy<br/>y qué llega más justo"] --> B["<b>2. Rutas</b><br/>abre cada salida<br/>y sus paradas"]
+    B --> D{"¿Ha cambiado<br/>algo?"}
+    D -->|No| E(["Da la salida"])
+    D -->|Sí| F["<b>3. Planificador IA</b><br/>prueba el cambio<br/>y compara"] --> E
+    classDef fin fill:#2a673b,stroke:#2a673b,color:#ffffff
+    class E fin
 ```
 
-Abre la dirección que muestra la terminal 2 (normalmente <http://127.0.0.1:5173/>). La primera vez el plan tarda unos segundos en calcularse.
+Rutia **propone**; la decisión es tuya. Probar un escenario no cambia el plan.
 
-> **Mapa en 3D (opcional).** Crea un archivo `.env.local` en la carpeta del proyecto con la línea `VITE_MAPBOX_ACCESS_TOKEN=pk.…` (tu token público de Mapbox) y vuelve a arrancar la terminal 2. Sin token, Rutia usa OpenStreetMap; sin conexión, una base cartográfica local. Nunca compartas ni subas el token.
+### Plan para aprender Rutia en 30 minutos
+
+Haz estos cinco ejercicios en orden. Si tu respuesta coincide, ya sabes usarla.
+
+| Min | Ejercicio | Respuesta |
+| --- | --- | --- |
+| 5 | **Plan**: ¿qué camión va hoy a Sevilla? | CAM-07, con la ruta R-07 |
+| 5 | **Rutas** → R-07: ¿a qué hora llega a Carmona? | Sábado 12 a las 09:28 |
+| 5 | **Pedidos** → P-0002: ¿con cuánta vida útil llega? | 84 % |
+| 10 | **Planificador IA** → **Flota mínima**: ¿cuántos camiones hacen falta para entregar en 5 días? | 25 |
+| 5 | **Evaluación**: ¿en cuántos escenarios gana Rutia? | 26 de 30 |
 
 ## 2. La barra superior
 
@@ -69,6 +98,20 @@ La pantalla de inicio. Responde a *qué camión sale, cuándo y con qué*.
 3. **Pasa el puntero o el foco** (tecla Tab) por un trazo para leer destino, salida, regreso y estado; haz clic para abrir la ruta en el mapa.
 4. Más abajo: **entregas de hoy**, **próximas salidas**, **pedidos más cerca del umbral de frescura** y **lo que ahorra el modelo** frente a mandar un camión por pedido.
 
+### Estados de una ruta
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Programada
+    Programada --> EnRuta: llega la hora de salida
+    EnRuta --> Completada: vuelve a Mataró
+    Completada --> [*]
+    EnRuta: En ruta
+```
+
+El estado se mira respecto a la **hora del plan** (11/12/2026 12:00), no respecto a la hora de tu reloj.
+
 **Ejemplo.** CAM-07 sale hoy a las 06:00 con la R-07 a Sevilla; vuelve el sábado y el miércoles 16 sale con la R-13 a Madrid y Granada.
 
 ## 4. Rutas y navegación
@@ -83,6 +126,17 @@ La pantalla de inicio. Responde a *qué camión sale, cuándo y con qué*.
 4. A la derecha, la lista de **paradas** en orden: base, pausas de 45 min, fin de jornada, repostajes, entregas y regreso. Al elegir una, el mapa vuela hasta ella y la ficha de abajo muestra el gasóleo en el depósito y la conducción que le queda ese día.
 5. Abajo: distancia, duración, horas al volante, coste y frescura mínima de la ruta.
 6. Controles del mapa: acercar, alejar, pantalla completa y vista 3D.
+
+### Cómo es un viaje
+
+```mermaid
+flowchart LR
+    A["<b>Base</b><br/>Mataró · 06:00"] --> B["Conduce<br/>hasta 4 h 30"] --> C["<b>Pausa</b><br/>45 min"] --> D["<b>Entrega</b><br/>descarga"] --> E["<b>Noche</b><br/>11 h de descanso"] --> F["<b>Entrega</b>"] --> G["<b>Vuelta</b><br/>a Mataró"]
+    classDef base fill:#4a2a86,stroke:#4a2a86,color:#ffffff
+    class A,G base
+```
+
+Es un ejemplo: Rutia pone las pausas, noches y repostajes que pide la ley según los kilómetros de cada ruta.
 
 ### Simular la navegación
 
@@ -200,8 +254,17 @@ Sirve para planificar **otros lotes de pedidos**: los de entrenamiento que descr
 
 ### Importar un escenario real
 
+```mermaid
+flowchart LR
+    A["Descarga la<br/>plantilla CSV"] --> B["Rellena una fila<br/>por línea de pedido"] --> C["Súbela y pulsa<br/><b>Planificar escenario</b>"] --> D{"¿Hay filas mal?"}
+    D -->|No| E(["Informe con el plan"])
+    D -->|Sí| F["Tabla con la fila,<br/>el campo y el motivo"] --> B
+    classDef fin fill:#2a673b,stroke:#2a673b,color:#ffffff
+    class E fin
+```
+
 1. Pestaña **Importar escenario real**.
-2. Pulsa **Descargar plantilla**: un CSV con pedidos de ejemplo, incluidos destinos en Porto y Andorra la Vella.
+2. Pulsa **Descargar plantilla CSV**: un CSV con pedidos de ejemplo, incluidos destinos en Porto y Andorra la Vella.
 3. Rellena una fila por línea de pedido. Columnas: `id_pedido`, `fecha_pedido`, `id_cliente`, `id_producto`, `cantidad` (1 a 500) y el destino, de una de estas dos formas:
    - `id_destino`: un destino de la BBDD, o
    - `nombre_destino`, `pais`, `latitud` y `longitud`: un destino nuevo en España, Portugal o Andorra.
@@ -254,11 +317,10 @@ Al juntar viajes, dos números (λ y μ) deciden cuáles van primero. El modelo 
 Para que el modelo vuelva a aprender con más escenarios (quien administra Rutia):
 
 ```powershell
-cd backend
-uv run python scripts/aprender.py
+uv run --directory backend python scripts/aprender.py
 ```
 
-Tarda alrededor de un minuto; al reiniciar la API, el plan usa lo aprendido.
+Tarda alrededor de un minuto; al reiniciar Rutia, el plan usa lo aprendido.
 
 ## 9. Calidad de datos
 
@@ -325,8 +387,9 @@ Bajar de 7 a 5 días cuesta 1,53 M€ más.
 
 | Síntoma | Causa | Qué hacer |
 | --- | --- | --- |
-| «No se ha podido cargar…» con botón **Reintentar** | La API no está arrancada | Arranca la terminal 1 y pulsa Reintentar |
-| El mapa sale sin relieve 3D | No hay token de Mapbox | Es normal; añade el token si quieres el 3D (§1) |
+| «No se han podido cargar los datos» con botón **Reintentar** | Rutia no está arrancada o se ha cerrado la terminal | [Arráncala](1-instalacion-y-despliegue.md#4-arrancar-y-comprobar) y pulsa Reintentar |
+| El mapa sale sin relieve 3D | No hay token de Mapbox | Es normal; añade el [token](1-instalacion-y-despliegue.md#7-configuración) si quieres el 3D |
+| «Esta demo estática solo trae los escenarios precalculados» | Estás en la demo en línea y has cambiado un valor | Elige un botón de **Escenarios precalculados** o usa Rutia en tu ordenador |
 | El mapa sale sin calles | No hay conexión | Es la base local; el plan funciona igual |
 | Evaluación muestra una barra de progreso | Se está calculando la primera vez | Espera alrededor de un minuto |
 | «N rutas no cumplen la frescura mínima ni yendo directas» | La frescura pedida es más alta de lo que permite la vida útil de algún producto | Baja la frescura mínima |
@@ -334,5 +397,7 @@ Bajar de 7 a 5 días cuesta 1,53 M€ más.
 | Al importar: «Elige un archivo CSV» | El archivo no es CSV o está vacío | Guárdalo como CSV (separado por `;` o `,`) |
 | Al importar: tabla de errores | Filas inválidas | Corrige las filas indicadas (la fila 1 es la cabecera) |
 | El escenario tarda | 1.000 pedidos tardan ~40 s | Espera; con 500, ~9 s |
+
+Los problemas al **instalar o arrancar** están en el [manual de instalación](1-instalacion-y-despliegue.md#11-si-algo-falla).
 
 ¿Dudas sobre un término? Consulta el glosario en [CONTEXTO.md](../CONTEXTO.md#15-glosario).

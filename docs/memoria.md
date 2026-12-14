@@ -7,13 +7,13 @@ Metodología: **CRISP-DM** (secciones 1 a 6) y los **diez pasos para abordar un 
 | --- | --- |
 | **memoria.md** (este) | El proyecto de principio a fin, fase a fase, y la respuesta al enunciado |
 | [requisitos.md](requisitos.md) | Requisitos funcionales y no funcionales con criterio de aceptación y prueba |
-| [casos-de-uso.md](casos-de-uso.md) | Actores, diagrama, 15 casos de uso y escenarios de usuario |
+| [casos-de-uso.md](casos-de-uso.md) | Actores, diagrama, 16 casos de uso y escenarios de usuario |
 | [arquitectura.md](arquitectura.md) | Diagramas C4, flujo de datos, secuencias, despliegue y decisiones |
 | [especificacion-tecnica.md](especificacion-tecnica.md) | Modelo matemático, algoritmos, API y formatos |
 | [pruebas.md](pruebas.md) | Pruebas unitarias, de integración y de aceptación con sus resultados |
 | [rendimiento.md](rendimiento.md) | Tiempos y escalabilidad medidos, cuellos de botella y mejoras |
 | [seguridad-privacidad.md](seguridad-privacidad.md) | Protección de datos, RGPD y medidas aplicadas |
-| [manual-usuario.md](manual-usuario.md) | Manual paso a paso con capturas y ejemplos |
+| [Manual/](../Manual/README.md) | Instalación y despliegue, manual de uso con capturas y guía rápida |
 | [guion-video.md](guion-video.md) | Guion del vídeo de demostración |
 
 ## Resumen
@@ -319,7 +319,7 @@ Monolito modular: una API FastAPI y una web estática. En la demo, en el portát
 
 ### 6.3 Informe final y presentación
 
-Este documento, el [manual de usuario](manual-usuario.md) y el [vídeo](guion-video.md).
+Este documento, el [manual de uso](../Manual/2-manual-de-uso.md) y el [vídeo](guion-video.md).
 
 ### 6.4 Lecciones aprendidas
 
@@ -358,7 +358,7 @@ Este documento, el [manual de usuario](manual-usuario.md) y el [vídeo](guion-vi
 | Documentación: RF/RNF, casos de uso, arquitectura, especificación, pruebas, rendimiento | Esta carpeta `docs/` |
 | Código fuente comentado | `backend/app/*.py` y `src/*.tsx` (docstrings y comentarios del porqué) |
 | Vídeo con casos de uso | [guion-video.md](guion-video.md) |
-| Manual de usuario con ejemplos y capturas | [manual-usuario.md](manual-usuario.md) |
+| Manual de usuario con ejemplos y capturas | [Manual/2-manual-de-uso.md](../Manual/2-manual-de-uso.md) |
 
 ## Referencias
 

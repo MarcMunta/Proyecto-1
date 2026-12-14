@@ -59,6 +59,8 @@ El usuario principal es el **jefe de tráfico** de la empresa; el secundario, el
 
 ## 3. Cómo arrancarlo
 
+La versión paso a paso, con despliegue en un servidor y solución de problemas, está en el [manual de instalación y despliegue](Manual/1-instalacion-y-despliegue.md). Aquí, el resumen.
+
 Hace falta **Node.js 20.19+** (o 22.12+) y **[uv](https://docs.astral.sh/uv/)** con **Python 3.12+**. Los comandos están pensados para PowerShell en Windows (en macOS/Linux, `npm` en lugar de `npm.cmd`).
 
 **1. API** (desde la carpeta `backend`):
@@ -116,8 +118,9 @@ uv run --directory backend python scripts/build_data.py
 ```
 ├── CONTEXTO.md            este documento
 ├── README.md              resumen técnico y arranque
+├── Manual/                instalación y despliegue, manual de uso, guía rápida, capturas y PDF
 ├── docs/                  entregables: memoria CRISP-DM, requisitos, casos de uso, arquitectura,
-│                          especificación técnica, pruebas, rendimiento, seguridad, manual, guion del vídeo
+│                          especificación técnica, pruebas, rendimiento, seguridad, guion del vídeo
 ├── PRODUCT.md             para quién es y qué debe conseguir (brief de producto)
 ├── DESIGN.md              sistema de diseño de la web (colores, tipografía, componentes, movimiento)
 ├── bbdd/                  base de datos original y sus capas limpias

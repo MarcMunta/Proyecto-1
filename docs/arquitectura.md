@@ -241,7 +241,7 @@ flowchart LR
     B -. "opcional: teselas Mapbox / OSM" .-> N
 ```
 
-En producción, `npm run build` genera `dist/` (estático, servible desde cualquier CDN o desde el propio Uvicorn detrás de un proxy inverso con HTTPS), y la API corre con `uvicorn app.api:app --workers N`. El estado del motor está en memoria y en ficheros: no hay base de datos que administrar.
+En producción, `npm run build` genera `dist/` (estático, servible desde cualquier CDN o desde el propio Uvicorn detrás de un proxy inverso con HTTPS), y la API corre con un solo proceso de `uvicorn app.api:app` (cada proceso extra repetiría los cálculos y la memoria del motor). Paso a paso: [manual de instalación y despliegue](../Manual/1-instalacion-y-despliegue.md#6-desplegar-en-un-servidor). El estado del motor está en memoria y en ficheros: no hay base de datos que administrar.
 
 ## 8. Decisiones de arquitectura
 

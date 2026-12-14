@@ -12,6 +12,16 @@ Rutia es la herramienta de planificación de IA Delivery SL para repartir produc
 
 **Resultado**: 45 rutas en lugar de 133 para los 133 pedidos, 67.511 € (−59,5 %), ninguna entrega por debajo de 2/3 de vida útil y las 11 normas del plan cumplidas (conducción, descansos, trabajo, gasóleo, vida útil y carga).
 
+## Manuales
+
+Están en la carpeta [Manual](Manual/README.md), también en PDF.
+
+| Manual | Contenido |
+| --- | --- |
+| [Instalación y despliegue](Manual/1-instalacion-y-despliegue.md) | Instalar paso a paso, servidor, plan de despliegue, actualizar, volver atrás y mantenimiento |
+| [Manual de uso](Manual/2-manual-de-uso.md) | Las ocho pantallas con capturas, diagramas y ejemplos |
+| [Guía rápida](Manual/3-guia-rapida.md) | Una hoja para imprimir |
+
 ## Documentación
 
 | Documento | Contenido |
@@ -24,10 +34,11 @@ Rutia es la herramienta de planificación de IA Delivery SL para repartir produc
 | [docs/pruebas.md](docs/pruebas.md) | Pruebas unitarias, de integración, de requisitos y de aceptación con sus resultados |
 | [docs/rendimiento.md](docs/rendimiento.md) | Tiempos, escalabilidad, latencias y mejoras propuestas |
 | [docs/seguridad-privacidad.md](docs/seguridad-privacidad.md) | Amenazas, controles, RGPD y paso a producción |
-| [docs/manual-usuario.md](docs/manual-usuario.md) | Manual paso a paso con capturas y ejemplos |
 | [docs/guion-video.md](docs/guion-video.md) | Guion del vídeo de casos de uso |
 
 ## Arranque local
+
+Paso a paso y con soluciones a los problemas habituales: [manual de instalación](Manual/1-instalacion-y-despliegue.md). Esto es el resumen para desarrollar, con dos terminales.
 
 Hacen falta Node.js 20.19+ (o 22.12+) y [uv](https://docs.astral.sh/uv/) con Python 3.12+.
 

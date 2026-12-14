@@ -1,6 +1,6 @@
 # Casos de uso y escenarios de usuario
 
-Los casos de uso cubren todas las necesidades de [requisitos.md](requisitos.md); la última columna de la tabla resumen enlaza cada uno con sus requisitos. Cómo se hace cada uno en la web, paso a paso y con capturas: [manual-usuario.md](manual-usuario.md).
+Los casos de uso cubren todas las necesidades de [requisitos.md](requisitos.md); la última columna de la tabla resumen enlaza cada uno con sus requisitos. Cómo se hace cada uno en la web, paso a paso y con capturas: [manual de uso](../Manual/2-manual-de-uso.md).
 
 ## 1. Actores
 
