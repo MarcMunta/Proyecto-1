@@ -468,15 +468,12 @@ Solo para quien mantiene el proyecto. La demo es una copia fija: **no se actuali
 
 ```mermaid
 flowchart LR
-    M["<b>main</b><br/>el proyecto"] -->|"git merge"| D["<b>demo/github-pages</b><br/>+ resultados guardados"] -->|"build:pages"| G["<b>gh-pages</b><br/>web ya construida"] -->|"GitHub"| W(["Demo en línea"])
+    M["<b>main</b><br/>el proyecto y los<br/>resultados guardados"] -->|"build:pages"| G["<b>gh-pages</b><br/>web ya construida"] -->|"GitHub"| W(["Demo en línea"])
 ```
 
-1. Con Rutia arrancada, pasa los cambios y comprueba que los resultados guardados coinciden con el modelo:
+1. Con `main` al día y Rutia arrancada, comprueba que los resultados guardados coinciden con el modelo:
 
    ```powershell
-   git switch demo/github-pages
-   git merge main
-   npm.cmd ci
    node scripts/verify_demo_api.mjs --api http://127.0.0.1:8000
    ```
 
@@ -486,18 +483,16 @@ flowchart LR
 
    ```powershell
    npm.cmd run build:pages
-   git push origin demo/github-pages
    git worktree add --no-checkout --detach ../rutia-pages origin/gh-pages
    git -C ../rutia-pages --work-tree="$PWD/dist" add -A .
    git -C ../rutia-pages commit -m "Deploy Rutia static demo"
    git -C ../rutia-pages push origin HEAD:gh-pages
    git worktree remove --force ../rutia-pages
-   git switch main
    ```
 
 3. Espera un par de minutos y abre la demo con `Ctrl` + `F5`. Si GitHub marca la publicación en rojo («try again later»), entra en la pestaña **Actions** y pulsa **Re-run jobs**.
 
-Al volver a `main`, repite `npm.cmd run build`: la carpeta `dist` se ha quedado con la demo.
+Al acabar, repite `npm.cmd run build`: la carpeta `dist` se ha quedado con la demo.
 
 ## 11. Si algo falla
 

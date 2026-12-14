@@ -77,7 +77,7 @@ IA Delivery SL fabrica productos alimenticios perecederos en Mataró y externali
 | RNF-05 | Disponibilidad sin red | La demo funciona sin internet. | Caché de carreteras (OSRM), base cartográfica local y matriz estimada de respaldo (`RUTIA_OSRM=0`). | Todas las pruebas corren sin red |
 | RNF-06 | Seguridad | Cabeceras seguras y entradas validadas. | `nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store`, `Referrer-Policy`; límites de tamaño y rango (422). | `test_rnf_cabeceras_de_seguridad`, `test_rnf_limites_de_entrada` |
 | RNF-07 | Privacidad | Datos personales mínimos y ningún secreto en el repositorio. | Sin datos personales de conductores; tokens solo en `.env.local` (ignorado por git). | [seguridad-privacidad.md](seguridad-privacidad.md) |
-| RNF-08 | Usabilidad | Pensada para el jefe de tráfico, sin formación previa. | Cada pantalla explica qué muestra; los errores dicen la causa y permiten reintentar. | Aceptación A1–A9 |
+| RNF-08 | Usabilidad | Pensada para el jefe de tráfico, sin formación previa. | Cada pantalla explica qué muestra; los errores dicen la causa y permiten reintentar. | Aceptación A1–A10 |
 | RNF-09 | Accesibilidad | WCAG 2.1 AA. | Teclado completo, foco visible, gráficos con texto alternativo y tabla de datos, contraste AA, «reducir movimiento». | Revisión manual |
 | RNF-10 | Responsive | Usable de 375 px a la pantalla de un proyector. | Sin desplazamiento horizontal en móvil; tablas que pasan a fichas. | Comprobado a 375 × 812 y 1280 × 800 |
 | RNF-11 | Mantenibilidad | Código modular, comentado y con los supuestos en un solo sitio. | Supuestos en `config.py`; un módulo por responsabilidad; TypeScript estricto. | `npm run build` |

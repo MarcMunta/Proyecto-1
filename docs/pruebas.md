@@ -22,9 +22,9 @@ Cómo se ha comprobado que Rutia hace lo que dicen los [requisitos](requisitos.m
 flowchart BT
     U["Unitarias · 21<br/>geometría, simulación, normas, gasóleo, cuadrante, estadística"]
     I["Integración · 17<br/>API FastAPI con TestClient, idiomas"]
-    R["Requisitos · 14<br/>un test por requisito del enunciado"]
+    R["Requisitos · 16<br/>un test por requisito del enunciado"]
     V["Validación del modelo<br/>30 escenarios · Friedman · Wilcoxon-Holm"]
-    A["Aceptación · A1–A9<br/>en la web real, a mano"]
+    A["Aceptación · A1–A10<br/>en la web real, a mano"]
     U --> I --> R --> V --> A
 ```
 
@@ -133,7 +133,7 @@ Friedman χ² = 136,7 (5 g. l.), p = 9·10⁻²⁸. Diferencia crítica de Nemen
 | Prueba | Resultado |
 | --- | --- |
 | Plan real (133 pedidos) | 166.527 € (un viaje por pedido) → 68.623 € (Clarke-Wright) → **67.511 €** (búsqueda local): −59,5 % |
-| Sensibilidad ±20 % | Gasóleo: 60.891–73.893 €. Coste del conductor: 62.419–71.804 €. Capacidad: 57 rutas con 26 palets, 44 con 40. Frescura mínima: sin cambio |
+| Sensibilidad ±20 % | Gasóleo: 60.891–73.893 €. Coste del conductor: 62.419–71.804 €. Capacidad: 57 rutas con 30 palets, 44 con 36. Frescura mínima: sin cambio |
 | Estrés (2.000 iteraciones desde soluciones peores) | Desde un viaje por pedido llega a 69.666 €; desde vecino más cercano, a 67.860 €; Rutia queda por debajo de los dos |
 | Incertidumbre (300 simulaciones de Monte Carlo) | Coste esperado 69.468 € (+2,9 %), IC 90 % 68.707–70.233 €, 0 % de simulaciones con alguna entrega bajo 2/3 |
 | Aprendizaje (λ, μ) | En entrenamiento −0,75 %; en 12 escenarios reservados −0,26 % (gana 6, empata 3, pierde 3; Wilcoxon p = 0,15, no significativo); en el plan real 67.623 → 67.511 € |

@@ -262,7 +262,7 @@ En el plan real: Rutia 67.511 €, LNS 68.337 €, Clarke-Wright 68.606 €, vec
 
 **Frente a un navegador** (RF-23): la pantalla Rutas compara cada ruta con las mismas paradas en el orden más rápido, como haría Google Maps, simuladas con las mismas normas. En todo el plan, el navegador cambia el orden en 30 de las 45 rutas: hace 96 km menos, pero gasta 233 L más de gasóleo y cuesta 354 € más (67.865 € frente a 67.511 €): ordenar solo por tiempo no ve que el camión gasta más con más palets a bordo ni las horas del equipo de frío. No se usa la API de Google (clave, facturación y condiciones que impiden mostrarla sobre otro mapa); el enlace «Abrir en Google Maps» abre la ruta en Google.
 
-**Sensibilidad (±20 %)**: el coste depende sobre todo del precio del gasóleo (60.891–73.893 €) y del coste del conductor (62.419–71.804 €); la capacidad del camión es la única que cambia el número de rutas (57 con 26 palets, 44 con 40); la frescura mínima no cambia nada en ese rango (no es la restricción que manda). **Estrés**: 2.000 iteraciones desde soluciones peores no bajan del coste de Rutia.
+**Sensibilidad (±20 %; la capacidad, de 30 a 36 palets)**: el coste depende sobre todo del precio del gasóleo (60.891–73.893 €) y del coste del conductor (62.419–71.804 €); la capacidad del camión es la única que cambia el número de rutas (57 con 30 palets, 44 con 36); la frescura mínima no cambia nada en ese rango (no es la restricción que manda). **Estrés**: 2.000 iteraciones desde soluciones peores no bajan del coste de Rutia.
 
 ## 5. Evaluación
 

@@ -291,7 +291,7 @@ En el **plan real** (133 pedidos): Rutia 67.511 €, LNS 68.337 €, Clarke-Wrig
 
 ### Sensibilidad y estrés
 
-- **Sensibilidad**: cada supuesto se mueve ±20 %. El coste es sensible sobre todo al **precio del gasóleo** (60.891–73.893 €) y al **coste del conductor** (62.419–71.804 €); la **capacidad del camión** es la única que cambia el número de rutas (57 rutas con 26 palets, 44 con 40). La frescura mínima no cambia nada en ese rango: no es la restricción que manda.
+- **Sensibilidad**: cada supuesto se mueve ±20 % (la capacidad, entre 30 y 36 palets). El coste es sensible sobre todo al **precio del gasóleo** (60.891–73.893 €) y al **coste del conductor** (62.419–71.804 €); la **capacidad del camión** es la única que cambia el número de rutas (57 rutas con 30 palets, 44 con 36). La frescura mínima no cambia nada en ese rango: no es la restricción que manda.
 - **Estrés**: 2.000 iteraciones de búsqueda local partiendo de soluciones peores (un viaje por pedido, vecino más cercano). Ninguna baja del coste de Rutia (69.666 € y 67.860 € frente a 67.511 €): el plan está cerca de un óptimo local robusto.
 
 ### Aprendizaje
