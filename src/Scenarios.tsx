@@ -1,8 +1,8 @@
-import { useId, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { Calculator, Download, FileUp, Minus, Plus } from 'lucide-react';
 import {
-  ApiError, erroresImportacion, generarEscenario, importarEscenario,
-  type AvisoEscenario, type ErrorImportacion, type ParametrosEscenario, type ResultadoEscenario,
+  ApiError, ESTATICO, URL_PLANTILLA, erroresImportacion, generarEscenario, importarEscenario, useApi,
+  type AvisoEscenario, type EntrenamientoDemo, type ErrorImportacion, type ParametrosEscenario, type PeticionEscenario, type ResultadoEscenario,
 } from './api';
 import land from './data/land.json';
 import { contar, euros, fechaHora, km, num, pct } from './format';
@@ -75,6 +75,13 @@ const T = textos({
       : `${a.rutas} rutas no cumplen la frescura mínima ni yendo directas.`,
     mapa: 'Destinos y rutas del escenario', base: 'Base (Mataró)',
     mapaAria: (d: number, r: number) => `Mapa con ${d} destinos y ${r} rutas desde Mataró.`,
+    precalculados: 'Escenarios precalculados',
+    demoNota: 'Demo estática: aquí el modelo no puede volver a planificar. Elige un escenario ya calculado (con cualquier plazo objetivo) o arranca la API local para probar otros valores.',
+    demoImportar: 'Demo estática: aquí solo se puede importar la plantilla tal cual, con 10 camiones y 14 conductores. Para planificar tu propio CSV, arranca la API local.',
+    presets: {
+      enunciado: '500 pedidos × 100 líneas', 'pedidos-1000': '1.000 pedidos', 'pedidos-100': '100 pedidos', 'flota-40': '40 camiones',
+      espana: 'Solo España', literal: 'Enunciado: 1,10 €/km y 70 km/h',
+    } as Record<string, string>,
   },
   en: {
     titulo: 'Scenarios',
@@ -134,6 +141,13 @@ const T = textos({
       : `${a.rutas} routes do not meet the minimum freshness even when going direct.`,
     mapa: 'Scenario destinations and routes', base: 'Base (Mataró)',
     mapaAria: (d: number, r: number) => `Map with ${d} destinations and ${r} routes from Mataró.`,
+    precalculados: 'Precomputed scenarios',
+    demoNota: 'Static demo: the model cannot re-plan here. Pick a scenario that has already been calculated (with any target lead time), or start the local API to try other values.',
+    demoImportar: 'Static demo: only the unmodified template can be imported here, with 10 trucks and 14 drivers. To plan your own CSV, start the local API.',
+    presets: {
+      enunciado: '500 orders × 100 lines', 'pedidos-1000': '1,000 orders', 'pedidos-100': '100 orders', 'flota-40': '40 trucks',
+      espana: 'Spain only', literal: 'Brief: €1.10/km and 70 km/h',
+    } as Record<string, string>,
   },
   ca: {
     titulo: 'Escenaris',
@@ -193,6 +207,13 @@ const T = textos({
       : `${a.rutas} rutes no compleixen la frescor mínima ni anant directes.`,
     mapa: 'Destinacions i rutes de l’escenari', base: 'Base (Mataró)',
     mapaAria: (d: number, r: number) => `Mapa amb ${d} destinacions i ${r} rutes des de Mataró.`,
+    precalculados: 'Escenaris precalculats',
+    demoNota: 'Demo estàtica: aquí el model no pot tornar a planificar. Tria un escenari ja calculat (amb qualsevol termini objectiu) o engega l’API local per provar altres valors.',
+    demoImportar: 'Demo estàtica: aquí només es pot importar la plantilla tal qual, amb 10 camions i 14 conductors. Per planificar el teu CSV, engega l’API local.',
+    presets: {
+      enunciado: '500 comandes × 100 línies', 'pedidos-1000': '1.000 comandes', 'pedidos-100': '100 comandes', 'flota-40': '40 camions',
+      espana: 'Només Espanya', literal: 'Enunciat: 1,10 €/km i 70 km/h',
+    } as Record<string, string>,
   },
 });
 
@@ -213,6 +234,12 @@ export function ScenariosPage() {
   const [estado, setEstado] = useState<Estado>({ estado: 'quieto' });
   const controller = useRef<AbortController | null>(null);
   const tabs = useId();
+  const resultado = useRef<HTMLDivElement>(null);
+
+  // Demo estática: los escenarios precalculados se eligen arriba y el informe sale debajo del formulario.
+  useEffect(() => {
+    if (ESTATICO && (estado.estado === 'listo' || estado.estado === 'error')) resultado.current?.scrollIntoView({ block: 'start' });
+  }, [estado]);
 
   async function ejecutar(tarea: (signal: AbortSignal) => Promise<ResultadoEscenario>) {
     controller.current?.abort();
@@ -241,7 +268,7 @@ export function ScenariosPage() {
         ? <GenerateForm ocupado={estado.estado === 'calculando'} onSubmit={(peticion) => ejecutar((signal) => generarEscenario(peticion, signal))} />
         : <ImportForm ocupado={estado.estado === 'calculando'} onSubmit={(filas, parametros) => ejecutar((signal) => importarEscenario(filas, parametros, signal))} />}
     </div>
-    <div aria-live="polite">
+    <div ref={resultado} className="scenario-output" aria-live="polite">
       {estado.estado === 'calculando' && <section className="sheet"><Loading label={t.esperando} /></section>}
       {estado.estado === 'error' && <ScenarioError error={estado.error} />}
       {estado.estado === 'listo' && <ScenarioReport datos={estado.datos} />}
@@ -252,6 +279,7 @@ export function ScenariosPage() {
 function ScenarioError({ error }: { error: ApiError }) {
   const t = useTextos(T);
   const filas = erroresImportacion(error);
+  if (ESTATICO && error.status === 501) return <p className="scenario-demo-note">{error.message}</p>;
   if (!filas) return <section className="sheet"><Failure error={error} /></section>;
   return (
     <section className="sheet import-errors" role="alert">
@@ -326,24 +354,61 @@ function usePlanFields() {
       </div>
     </section>
   );
-  return { parametros, campos };
+  /** Pone los campos como en una petición ya hecha (escenarios precalculados de la demo). */
+  const rellenar = (p: ParametrosEscenario) => {
+    setFlota(String(p.flota));
+    setConductores(String(p.conductores));
+    setObjetivo(p.objetivo_dias);
+    setLiteral(p.coste_km != null);
+    if (p.coste_km != null) setCosteKm(String(p.coste_km));
+    if (p.velocidad_kmh != null) setVelocidad(String(p.velocidad_kmh));
+  };
+  return { parametros, campos, rellenar };
 }
 
-function GenerateForm({ ocupado, onSubmit }: { ocupado: boolean; onSubmit: (peticion: Parameters<typeof generarEscenario>[0]) => void }) {
+function GenerateForm({ ocupado, onSubmit }: { ocupado: boolean; onSubmit: (peticion: PeticionEscenario) => void }) {
   const t = useTextos(T);
   const [valores, setValores] = useState({ pedidos: '500', lineas: '100', maxUnidades: '500', extra: '100', semilla: '2026' });
   const [extranjeros, setExtranjeros] = useState(true);
   const plan = usePlanFields();
   const set = (clave: keyof typeof valores) => (valor: string) => setValores((actual) => ({ ...actual, [clave]: valor }));
+  const peticion = (): PeticionEscenario => ({
+    ...plan.parametros(), pedidos: Number(valores.pedidos), lineas_media: Number(valores.lineas), max_unidades: Number(valores.maxUnidades),
+    destinos_extra: Number(valores.extra), semilla: Number(valores.semilla), extranjeros,
+  });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit({
-      ...plan.parametros(), pedidos: Number(valores.pedidos), lineas_media: Number(valores.lineas), max_unidades: Number(valores.maxUnidades),
-      destinos_extra: Number(valores.extra), semilla: Number(valores.semilla), extranjeros,
-    });
+    onSubmit(peticion());
   };
+  // Demo estática: sin API no se puede volver a planificar; se ofrecen escenarios ya calculados.
+  const presets = useApi<EntrenamientoDemo[]>(ESTATICO ? '/escenarios/precalculados' : null);
+  const elegir = (cuerpo: PeticionEscenario) => {
+    setValores({
+      pedidos: String(cuerpo.pedidos), lineas: String(cuerpo.lineas_media), maxUnidades: String(cuerpo.max_unidades),
+      extra: String(cuerpo.destinos_extra), semilla: String(cuerpo.semilla),
+    });
+    setExtranjeros(cuerpo.extranjeros);
+    plan.rellenar(cuerpo);
+    onSubmit(cuerpo);
+  };
+  const actual: Record<string, unknown> = { ...peticion() };
   return (
     <form onSubmit={submit}>
+      {ESTATICO && presets.estado === 'listo' && (
+        <section className="sheet scenario-presets" aria-labelledby="escenarios-precalculados">
+          <StripHead id="escenarios-precalculados" title={t.precalculados} />
+          <p className="sheet-text">{t.demoNota}</p>
+          <div className="scenario-preset-list">
+            {presets.datos.map(({ id, cuerpo }) => (
+              <button key={id} type="button" className="scenario-preset" disabled={ocupado}
+                aria-pressed={Object.entries(cuerpo).every(([clave, valor]) => clave === 'objetivo_dias' || actual[clave] === valor)}
+                onClick={() => elegir({ ...cuerpo, objetivo_dias: plan.parametros().objetivo_dias })}>
+                {t.presets[id] ?? id}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="sheet" aria-labelledby="escenario-datos">
         <StripHead id="escenario-datos" title={t.datos} />
         <div className="scenario-form">
@@ -423,9 +488,10 @@ function ImportForm({ ocupado, onSubmit }: { ocupado: boolean; onSubmit: (filas:
     <form onSubmit={submit}>
       <section className="sheet" aria-labelledby="escenario-csv">
         <StripHead id="escenario-csv" title={t.importar}>
-          <a className="button button--quiet" href="/api/escenarios/plantilla" download><Download size={16} aria-hidden="true" /> {t.plantilla}</a>
+          <a className="button button--quiet" href={URL_PLANTILLA} download="rutia-escenario.csv"><Download size={16} aria-hidden="true" /> {t.plantilla}</a>
         </StripHead>
         <p className="sheet-text">{t.csvTexto}</p>
+        {ESTATICO && <p className="ledger-note">{t.demoImportar}</p>}
         <div className="dropzone" data-over={encima || undefined}
           onDragOver={(event) => { event.preventDefault(); setEncima(true); }} onDragLeave={() => setEncima(false)} onDrop={soltar}>
           <span className="button button--quiet file-pick">

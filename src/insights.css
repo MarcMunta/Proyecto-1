@@ -96,6 +96,7 @@
 .scenario-map .base-label { fill: var(--ink); font-size: 12px; font-weight: 750; }
 .scenario-map .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .scenario-submit { margin-block: -6px 22px; }
+.scenario-output { scroll-margin-block-start: 20px; }
 .key--es { background: color-mix(in srgb, var(--ink-2) 75%, var(--surface)); }
 .key--pt { background: #00a3a3; }
 .key--ad { background: #f47230; }

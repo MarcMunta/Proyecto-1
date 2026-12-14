@@ -139,6 +139,34 @@ Si Mapbox no se puede iniciar, se carga un mapa 2D con Leaflet y [cartografía d
 
 Para usar [Mapbox GL JS](https://docs.mapbox.com/mapbox-gl-js/), define `VITE_MAPBOX_ACCESS_TOKEN` con un token **público** (`pk.…`) en `.env.local` y reinicia Vite. La variable se expone al navegador, así que nunca uses un token secreto.
 
+## Demo estática (GitHub Pages)
+
+La web también se puede publicar sin servidor, por ejemplo en <https://marcmunta.github.io/Proyecto-1/>. En ese modo no llama a `/api`: lee instantáneas JSON de la API guardadas en [demo-api/](demo-api) y busca, filtra, ordena y pagina pedidos y productos en el navegador igual que la API ([src/demo/consultas.ts](src/demo/consultas.ts)). La barra superior lo indica con «Demo estática · datos precalculados».
+
+1. Instantáneas (solo hace falta repetirlo si cambian los datos o el modelo). Arranca la API en un puerto libre, guarda todas las respuestas en los tres idiomas, para la API y compara lo guardado con la API real:
+
+   ```powershell
+   python scripts/snapshot_api.py
+   ```
+
+   Con `--api http://127.0.0.1:8000` usa una API ya arrancada; con `--sin-osrm`, la arranca con `RUTIA_OSRM=0` si falta la caché de carreteras. La comprobación sola es `node scripts/verify_demo_api.mjs --api <url>`.
+
+2. Web, en `dist/` con la base `/Proyecto-1/` (otra con la variable `RUTIA_BASE`):
+
+   ```powershell
+   npm.cmd run build:pages
+   npm.cmd run preview:pages
+   ```
+
+   `npm run build` sigue compilando la web normal, que usa la API. La demo nunca lleva token de Mapbox: usa Leaflet con OpenStreetMap. Las direcciones son con `#` (`#rutas/R-01`), así que recargar cualquier pantalla funciona en GitHub Pages.
+
+En la demo funcionan igual que con la API el panel Comparar de cada ruta, la flota mínima con cualquier plazo objetivo, el riesgo del plan y la evaluación. Lo que no puede es volver a planificar, así que trae resultados ya calculados con el modelo:
+
+- **Planificador:** ocho escenarios (7 o 12 camiones, 8 conductores, camiones de 24 palets, frescura mínima del 90 %, gasóleo a 1,80 €/L, conductor a 32 €/h y los supuestos literales del enunciado: 1,10 €/km y 70 km/h).
+- **Escenarios:** seis de entrenamiento (500 pedidos × 100 líneas, 1.000 pedidos, 100 pedidos, 40 camiones, solo España y los supuestos literales) y la importación de la plantilla CSV sin cambios.
+
+Con otros valores, la demo explica que hace falta la API local.
+
 ## Fuentes y atribuciones
 
 - Límites municipales: GISCO LAU 2024 © EuroGeographics para los límites administrativos.
